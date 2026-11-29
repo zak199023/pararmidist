@@ -299,3 +299,6 @@ footer{background:#720021;color:#fff;padding:28px clamp(20px,7vw,110px) 16px}
 .advertisement-card{display:grid;grid-template-columns:minmax(100px,34%) 1fr;align-items:center;gap:18px;padding:16px;border:1px solid #eadde2;border-radius:16px;background:#fff}
 .advertisement-card img{width:100%;height:150px;object-fit:cover;border-radius:12px}.advertisement-card h3{color:#7b173c;margin:5px 0}
 @media(max-width:560px){.advertisement-card{grid-template-columns:1fr}.advertisement-card img{height:170px}}
+
+/* Historique des commandes par client */
+.customer-history-report{margin-top:22px}.customer-history-report>input{width:100%;max-width:420px;margin:12px 0 16px;padding:11px 13px;border:1px solid #ddd;border-radius:9px}.customer-history-item{border:1px solid #eadde2;border-radius:10px;margin:10px 0;padding:12px 14px;background:#fff}.customer-history-item summary{cursor:pointer;display:flex;flex-wrap:wrap;gap:8px;align-items:center;line-height:1.6}.customer-history-item summary span{margin-left:auto;color:#777;font-size:.9em}.customer-history-item[hidden]{display:none}.customer-history-item .admin-table-wrap{margin-top:12px}
