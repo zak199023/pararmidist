@@ -44,6 +44,7 @@ async function loadProducts(){
   if(failed){console.error(failed);toast("Impossible de charger le catalogue.");products=[]}else products=all;
  }else {products=[];toast("Connexion à la boutique indisponible. Réessayez plus tard.");}
  renderProducts();
+ renderCart();
 }
 async function loadAdvertisements(){
  if(!db)return;
