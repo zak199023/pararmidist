@@ -41,7 +41,21 @@ async function loadProducts(){
  if(db){
   const all=[];let start=0,batch=1000,failed=null;
   while(true){const {data,error}=await db.from("products").select("*").eq("published",true).order("is_featured",{ascending:false}).order("featured_sort",{ascending:true}).order("created_at",{ascending:false}).range(start,start+batch-1);if(error){failed=error;break}all.push(...(data||[]));if(!data||data.length<batch)break;start+=batch}
-  if(failed){console.error(failed);toast("Impossible de charger le catalogue.");products=[]}else products=all;
+  if(failed){console.error(failed);toast("Impossible de charger le catalogue.");products=[]}else {
+   products=all;
+   const normalizedCart=cart.map(line=>{
+    const product=all.find(item=>String(item.id)===String(line.id));
+    if(!product)return null;
+    const available=Math.max(0,Number(product.stock)||0);
+    const quantity=Math.min(Math.max(0,Math.floor(Number(line.qty)||0)),available);
+    return quantity>0?{id:product.id,qty:quantity}:null;
+   }).filter(Boolean);
+   if(JSON.stringify(normalizedCart)!==JSON.stringify(cart)){
+    cart=normalizedCart;
+    try{localStorage.setItem("prd-cart",JSON.stringify(cart))}catch(error){console.warn("Panier non synchronisé :",error)}
+    toast("Votre panier a été actualisé selon les stocks disponibles.");
+   }
+  }
  }else {products=[];toast("Connexion à la boutique indisponible. Réessayez plus tard.");}
  renderProducts();
  renderCart();
