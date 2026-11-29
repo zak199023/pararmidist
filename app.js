@@ -2,7 +2,8 @@
 const CONFIG = { supabaseUrl: "https://hzosrdvaajjfenbzjxhg.supabase.co", supabaseAnonKey: "sb_publishable_AF7DhI63sGlRQXtnGZ3l-w_9EBLu1yQ", whatsapp: "212660622369" };
 const money = n => new Intl.NumberFormat("fr-MA",{style:"currency",currency:"MAD"}).format(Number(n||0));
 const $ = s => document.querySelector(s);
-let db = null, products = [], cart = JSON.parse(localStorage.getItem("prd-cart")||"[]"), isAdmin = false;
+function readSavedCart(){try{const value=JSON.parse(localStorage.getItem("prd-cart")||"[]");return Array.isArray(value)?value.filter(x=>x&&typeof x.id==="string"&&Number.isInteger(Number(x.qty))&&Number(x.qty)>0).map(x=>({id:x.id,qty:Number(x.qty)})):[]}catch{return[]}}
+let db = null, products = [], cart = readSavedCart(), isAdmin = false;
 let promoConfig = {active:false, discount_rate:5, starts_at:null, ends_at:null};
 let promoConfigLoaded = false;
 let adminOrders = [], adminProducts = [], adminCustomers = [], adminPromo = null, adminPromoError = null, adminAdvertisements = [], adminStockMovements = [], adminStockLosses = [], adminReturns = [], adminExchanges = [], adminShippingRates = [], adminCategories = [], adminSubcategories = [], adminTab = "overview";
@@ -40,7 +41,7 @@ async function loadProducts(){
   const all=[];let start=0,batch=1000,failed=null;
   while(true){const {data,error}=await db.from("products").select("*").eq("published",true).order("is_featured",{ascending:false}).order("featured_sort",{ascending:true}).order("created_at",{ascending:false}).range(start,start+batch-1);if(error){failed=error;break}all.push(...(data||[]));if(!data||data.length<batch)break;start+=batch}
   if(failed){console.error(failed);toast("Impossible de charger le catalogue.");products=[]}else products=all;
- }else products=sample;
+ }else {products=[];toast("Connexion à la boutique indisponible. Réessayez plus tard.");}
  renderProducts();
 }
 async function loadAdvertisements(){
