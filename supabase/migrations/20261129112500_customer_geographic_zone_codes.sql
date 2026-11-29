@@ -88,24 +88,43 @@ begin
   values((v_item->>'product_id')::uuid,v_saved_order.id,'sale',-((v_item->>'quantity')::integer),
    'Vente - commande '||v_order_number,'sale:'||v_saved_order.id::text||':'||(v_item->>'product_id'),p_user_id);
  end loop;
- insert into public.customer_directory(customer_code,phone_normalized,phone,full_name,email,city,customer_zone,zone_code,first_order_at,last_order_at,updated_at)
- values(v_zone_code||'-'||lpad(nextval('public.customer_code_seq')::text,6,'0'),v_phone_normalized,v_phone,v_name,v_email,v_city,v_zone,v_zone_code,now(),now(),now())
- on conflict(phone_normalized) do update set phone=excluded.phone,full_name=excluded.full_name,
-  email=coalesce(excluded.email,public.customer_directory.email),city=excluded.city,
-  customer_zone=coalesce(excluded.customer_zone,public.customer_directory.customer_zone),
-  zone_code=case when excluded.zone_code<>'EXT' then excluded.zone_code else public.customer_directory.zone_code end,
-  last_order_at=now(),updated_at=now();
  return to_jsonb(v_saved_order);
 end; $function$
+;
 
-
-create or replace function public.sync_customer_directory_from_order()
-returns trigger language plpgsql security definer set search_path to ''
-as $function$
+CREATE OR REPLACE FUNCTION public.sync_customer_directory_from_order()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+ v_phone text;
+ v_zone_code text;
 begin
-  return new;
+ v_phone := public.normalize_customer_phone(new.phone);
+ if length(v_phone) < 6 or length(v_phone) > 20 then return new; end if;
+ v_zone_code := coalesce(nullif(upper(btrim(new.zone_code)), ''), 'EXT');
+ insert into public.customer_directory
+  (customer_code, phone_normalized, phone, full_name, email, city, customer_zone, zone_code, first_order_at, last_order_at, updated_at)
+ values
+  (v_zone_code || '-' || lpad(nextval('public.customer_code_seq')::text, 6, '0'),
+   v_phone, new.phone, new.customer_name, new.email, new.city, new.customer_zone, v_zone_code,
+   new.created_at, new.created_at, now())
+ on conflict (phone_normalized) do update set
+  phone = excluded.phone,
+  full_name = coalesce(nullif(excluded.full_name, ''), public.customer_directory.full_name),
+  email = coalesce(nullif(excluded.email, ''), public.customer_directory.email),
+  city = coalesce(nullif(excluded.city, ''), public.customer_directory.city),
+  customer_zone = coalesce(excluded.customer_zone, public.customer_directory.customer_zone),
+  zone_code = case when excluded.zone_code <> 'EXT' then excluded.zone_code else public.customer_directory.zone_code end,
+  first_order_at = least(public.customer_directory.first_order_at, excluded.first_order_at),
+  last_order_at = greatest(public.customer_directory.last_order_at, excluded.last_order_at),
+  updated_at = now();
+ return new;
 end;
-$function$;
+$function$
+;
 
 create or replace view public.customers with (security_invoker = true) as
 select max(o.customer_name) as full_name, o.phone, max(o.email) as email, max(o.city) as city,
@@ -114,6 +133,5 @@ select max(o.customer_name) as full_name, o.phone, max(o.email) as email, max(o.
  max(o.created_at) as last_order_at, max(o.customer_zone) as customer_zone,
  max(o.zone_code) as zone_code, max(cd.customer_code) as customer_code
 from public.orders o
-left join public.customer_directory cd
- on cd.phone_normalized=regexp_replace(coalesce(o.phone,''),'[^0-9]','','g')
+left join public.customer_directory cd on cd.phone_normalized=public.normalize_customer_phone(o.phone)
 group by o.phone;
