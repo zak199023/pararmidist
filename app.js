@@ -44,10 +44,10 @@ async function loadProducts(){
 async function loadAdvertisements(){
  if(!db)return;
  const now=new Date().toISOString();
- const {data,error}=await db.from("advertisements").select("*").eq("is_active",true).or(`starts_at.is.null,starts_at.lte.${now}`).or(`ends_at.is.null,ends_at.gt.${now}`).order("sort_order",{ascending:true}).order("created_at",{ascending:false});
+ const {data,error}=await db.from("advertisements").select("*").eq("is_active",true).order("sort_order",{ascending:true}).order("created_at",{ascending:false});
  if(error){console.warn("Annonces indisponibles :",error.message);return}
  const host=$("#advertisements");if(!host)return;
- const rows=data||[];
+ const rows=(data||[]).filter(a=>(!a.starts_at||new Date(a.starts_at)<=new Date(now))&&(!a.ends_at||new Date(a.ends_at)>new Date(now)));
  host.innerHTML=rows.length?rows.map(a=>`<article class="ad-card">${a.image_url?`<img src="${esc(a.image_url)}" alt="${esc(a.title)}" loading="lazy">`:""}<div><p class="eyebrow">À LA UNE</p><h3>${esc(a.title)}</h3>${a.body?`<p>${esc(a.body)}</p>`:""}${a.link_url?`<a class="btn btn-dark" href="${esc(a.link_url)}" target="_blank" rel="noopener noreferrer">${esc(a.button_label||"Découvrir")}</a>`:""}</div></article>`).join(""):"";
  host.hidden=!rows.length;
 }
