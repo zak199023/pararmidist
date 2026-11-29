@@ -487,7 +487,9 @@ else if(adminTab==='reports'){
   bindCustomerHistorySearch();
   $("#report-apply").onclick=()=>{$("#report-result").innerHTML=renderReportHtml(filteredOrders());bindCustomerHistorySearch()};
   document.querySelectorAll("[data-report-preset]").forEach(btn=>btn.onclick=()=>{const now=new Date(),d=new Date(now);if(btn.dataset.reportPreset==="day"){d.setHours(0,0,0,0);$("#report-from").value=localDateString(d);$("#report-to").value=$("#report-from").value}else if(btn.dataset.reportPreset==="month"){d.setDate(1);$("#report-from").value=localDateString(d);$("#report-to").value=localDateString(now)}else{d.setMonth(0,1);$("#report-from").value=localDateString(d);$("#report-to").value=localDateString(now)}$("#report-result").innerHTML=renderReportHtml(filteredOrders());bindCustomerHistorySearch()});
-  $("#report-export-orders").onclick=exportOrdersReportCSV;\n  $("#report-export-customers").onclick=exportCustomerHistoryCSV;\n  $("#report-print").onclick=()=>window.print();
+  $("#report-export-orders").onclick=exportOrdersReportCSV;
+  $("#report-export-customers").onclick=exportCustomerHistoryCSV;
+  $("#report-print").onclick=()=>window.print();
  }
 }
 function toLocalInput(v){if(!v)return '';const d=new Date(v);return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16)}
