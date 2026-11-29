@@ -81,7 +81,7 @@ function renderWeeklyOffers(){
  host.hidden=false;
 }
 function normalizeCategoryToken(value){
- return String(value||"").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
+ return String(value||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
 }
 function productBelongsToCategory(product,selectedCategory){
  const categoryTokens=String(product?.category||"").split(/[|/]/).map(normalizeCategoryToken).filter(Boolean);
