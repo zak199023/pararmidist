@@ -181,14 +181,14 @@ function parseCSV(text){
  return rows.map((r,index)=>{const o={_line:index+2};headers.forEach((h,i)=>o[h]=(r[i]??'').trim());return o});
 }
 function csvCell(v){const s=String(v??'');return /[;"\n\r]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s}
-function downloadProductCSVTemplate(){const content='sku;name;brand;category;description;price;promo_price;image_url;published\r\nPRD-1001;Crème hydratante;Nivea;Cosmétiques & Beauté;Crème visage;85;75;;true\r\n';const blob=new Blob(['\uFEFF',content],{type:'text/csv;charset=utf-8;'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='modele-produits-pararmidist.csv';a.click();URL.revokeObjectURL(url)}
+function downloadProductCSVTemplate(){const content='sku;name;brand;category;description;price;promo_price;stock;is_featured;image_url;published\r\nPRD-1001;Crème hydratante;Nivea;Cosmétiques & Beauté;Crème visage;85;75;12;true;;true\r\n';const blob=new Blob(['\uFEFF',content],{type:'text/csv;charset=utf-8;'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='modele-produits-pararmidist.csv';a.click();URL.revokeObjectURL(url)}
 function csvRowToProduct(r){
  const name=r.name||'',category=r.category||'',priceRaw=r.price??'';const price=Number(priceRaw);
  if(!name||!category||priceRaw===''||!Number.isFinite(price)||price<0)throw new Error('Nom, catégorie et prix valide sont obligatoires.');
- const out={name,category,price,updated_at:new Date().toISOString()};
+ const out={name,category,price,updated_at:new Date().toISOString()};if(r.stock!==undefined&&r.stock!==''){const stock=Number(r.stock);if(!Number.isInteger(stock)||stock<0)throw new Error('Le stock doit être un entier positif ou nul.');out.stock=stock}if(r.is_featured!==undefined&&r.is_featured!==''){const v=r.is_featured.toLowerCase();if(!['true','false','1','0','oui','non'].includes(v))throw new Error('is_featured doit être true/false ou oui/non.');out.is_featured=['true','1','oui'].includes(v)}
  for(const key of ['sku','brand','description','image_url'])if(r[key]!==undefined&&r[key]!== '')out[key]=r[key];
  if(r.promo_price!==undefined&&r.promo_price!==''){const promo=Number(r.promo_price);if(!Number.isFinite(promo)||promo<0||promo>=price)throw new Error('Prix promotionnel invalide.');out.promo_price=promo}else if(r.promo_price===''){};
- // Le stock est volontairement ignoré : les ventes sont indépendantes de tout inventaire.
+ // Le stock peut être renseigné dans le CSV ; s'il est absent, le stock existant n'est pas modifié.
  if(r.published!==undefined&&r.published!==''){const v=r.published.toLowerCase();if(!['true','false','1','0','oui','non'].includes(v))throw new Error('published doit être true/false ou oui/non.');out.published=['true','1','oui'].includes(v)}
  return out;
 }
