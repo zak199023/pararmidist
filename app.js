@@ -41,9 +41,9 @@ async function loadProducts(){
 function renderProducts(){
  const q=$("#search").value.toLowerCase(),cat=$("#category-filter").value,sort=$("#sort").value;
  let list=products.filter(p=>{const matchesQuery=!q||[p.name,p.brand,p.category,p.sku].join(" ").toLowerCase().includes(q);const matchesCategory=!cat||(cat==="__promotions__"?(Number(p.promo_price)>0||(!p.promo_price&&promoIsActive())):p.category===cat);return matchesQuery&&matchesCategory});
- if(sort==="price-asc")list.sort((a,b)=>priceInfo(a).final-priceInfo(b).final);
- if(sort==="price-desc")list.sort((a,b)=>priceInfo(b).final-priceInfo(a).final);
- if(sort==="name")list.sort((a,b)=>a.name.localeCompare(b.name,"fr"));
+ if(sort==="price-asc")list.sort((a,b)=>Number(b.is_featured===true)-Number(a.is_featured===true)||priceInfo(a).final-priceInfo(b).final);
+ if(sort==="price-desc")list.sort((a,b)=>Number(b.is_featured===true)-Number(a.is_featured===true)||priceInfo(b).final-priceInfo(a).final);
+ if(sort==="name")list.sort((a,b)=>Number(b.is_featured===true)-Number(a.is_featured===true)||a.name.localeCompare(b.name,"fr"));
  $("#product-total").textContent=`${list.length} produit(s)`;
  $("#products").innerHTML=list.length?list.map(p=>{const pi=priceInfo(p);return `<article class="product-card ${p.is_featured?"is-featured":""}"><div class="product-image">${p.image_url?`<img src="${esc(p.image_url)}" alt="${esc(p.name)}" loading="lazy">`:`<div class="product-placeholder">✿</div>`}${p.is_featured?`<span class="featured-tag">En vedette</span>`:""}${Number(p.stock||0)<=0?`<span class="stock-tag stock-out">Rupture de stock</span>`:Number(p.stock)<=5?`<span class="stock-tag stock-low">Stock faible</span>`:""}</div><div class="product-info"><div class="product-brand">${esc(p.brand||"Rmi-Dist")}</div><div class="product-name">${esc(p.name)}</div><div class="product-meta">${esc(p.category||"")}</div><div class="product-buy"><div class="price">${money(pi.base)} ${pi.hasProductPromo&&pi.compareAt>pi.base?`<span class="price-discount-note">−${Math.round((1-pi.base/pi.compareAt)*100)}%</span>`:pi.rate?`<span class="price-discount-note">−${pi.rate}% au panier</span>`:""} ${pi.hasProductPromo&&pi.compareAt>pi.base?`<span class="old-price">${money(pi.compareAt)}</span>`:""}</div><button class="mini-btn" data-add="${esc(p.id)}" ${Number(p.stock||0)<=0?"disabled":""}>${Number(p.stock||0)<=0?"Indisponible":"Ajouter +"}</button></div></div></article>`}).join(''):'<div class="empty">Aucun produit trouvé. Contactez-nous pour un conseil personnalisé.</div>';
 }
