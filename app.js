@@ -98,8 +98,8 @@ function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&l
 function saveCart(){localStorage.setItem("prd-cart",JSON.stringify(cart));renderCart()}
 function addCart(id){const p=products.find(x=>x.id===id);if(!p)return;if(Number(p.stock||0)<=0){toast("Ce produit est en rupture de stock.");return}const line=cart.find(x=>x.id===id);if(line&&line.qty>=Number(p.stock)){toast("Quantité maximale disponible atteinte.");return}if(line)line.qty++;else cart.push({id,qty:1});saveCart();toast("Produit ajouté au panier.")}
 function renderCart(){
- const count=cart.reduce((s,x)=>s+x.qty,0);$("#cart-count").textContent=count;
- const lines=cart.map(x=>{const p=products.find(z=>z.id===x.id)||sample.find(z=>z.id===x.id);return p?{...p,qty:x.qty}:null}).filter(Boolean);
+ const lines=cart.map(x=>{const p=products.find(z=>String(z.id)===String(x.id));return p?{...p,qty:x.qty}:null}).filter(Boolean);
+ const count=lines.reduce((sum,x)=>sum+x.qty,0);$("#cart-count").textContent=count;
  const before=lines.reduce((s,p)=>s+priceInfo(p).base*p.qty,0),savings=lines.reduce((s,p)=>s+priceInfo(p).saving*p.qty,0),total=Math.max(0,before-savings);
  $("#cart-lines").innerHTML=lines.length?lines.map(p=>{const pi=priceInfo(p);return `<div class="cart-line"><div><b>${esc(p.name)}</b><small>${money(pi.final)} ${pi.rate?`· remise ${pi.rate}% non cumulable`:pi.hasProductPromo?'· prix promotionnel':''} · ${esc(p.sku||'')}</small><div class="qty-controls" role="group" aria-label="Quantité de ${esc(p.name)}"><button class="qty-step" data-qty="${esc(p.id)}" data-delta="-1" aria-label="Diminuer la quantité" title="Diminuer">−</button><span class="qty-value" aria-live="polite">${p.qty}</span><button class="qty-step qty-plus" data-qty="${esc(p.id)}" data-delta="1" aria-label="Augmenter la quantité" title="Augmenter">+</button><button class="qty-remove" data-remove="${esc(p.id)}" aria-label="Supprimer ${esc(p.name)} du panier" title="Supprimer du panier"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m3 3v7m6-7v7"/></svg></button></div></div><strong>${money(pi.final*p.qty)}</strong></div>`}).join(''):'<div class="empty">Votre panier est encore vide.</div>';
  $("#cart-total").textContent=money(total);
@@ -131,7 +131,7 @@ function updateCheckoutPriceSummary(){
  const city=$("#c-city")?.value.trim()||"";
  const shipping=city?checkoutShippingFee(city):null;
  const total=base-discount+(shipping??0);
- summary.innerHTML=`<div><span>Sous-total</span><b>${money(base)}</b></div>${discount?`<div><span>Remise Rmi-Dist</span><b>− ${money(discount)}</b></div>`:''}<div><span>Livraison${city?` à ${esc(city)}`:''}</span><b>${shipping===null?"Saisissez la ville":shipping===0?"Gratuite":money(shipping)}</b></div><div class="checkout-grand-total"><span>Total estimé</span><b>${shipping===null?"À calculer":money(total)}</b></div><small>Casablanca : livraison gratuite. Autres villes : tarif enregistré par ville, ou 50 DH si aucun tarif n’est configuré. Le serveur recalcule le montant définitif.</small>`;
+ summary.innerHTML=`<div><span>Sous-total</span><b>${money(base)}</b></div>${discount?`<div><span>Remise Rmi-Dist</span><b>− ${money(discount)}</b></div>`:''}<div><span>Livraison${city?` à ${esc(city)}`:''}</span><b>${shipping===null?(city?"À confirmer":"Saisissez la ville"):shipping===0?"Gratuite":money(shipping)}</b></div><div class="checkout-grand-total"><span>Total estimé</span><b>${shipping===null?(city?"À confirmer":"Saisissez votre ville"):money(total)}</b></div><small>Casablanca : livraison gratuite. Autres villes : tarif enregistré par ville, ou 50 DH si aucun tarif n’est configuré. Le serveur recalcule le montant définitif.</small>`;
 }
 async function startWebsiteOrder(){
  if(!cart.length){toast("Votre panier est vide.");return}
