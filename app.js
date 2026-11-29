@@ -80,9 +80,29 @@ function renderWeeklyOffers(){
  host.innerHTML=offers.length?offers.map(p=>{const pi=priceInfo(p);return '<article class="product-card is-featured"><div class="product-image">'+(p.image_url?'<img src="'+esc(p.image_url)+'" alt="'+esc(p.name)+'" loading="lazy">':'<div class="product-placeholder">✿</div>')+'<span class="featured-tag">Offre de la semaine</span></div><div class="product-info"><div class="product-brand">'+esc(p.brand||"Rmi-Dist")+'</div><div class="product-name">'+esc(p.name)+'</div><div class="product-meta">'+esc(p.category||"")+(productPackLabel(p)?' · '+esc(productPackLabel(p)):'')+'</div><button class="product-detail-link" type="button" data-product-detail="'+esc(p.id)+'">Voir la description</button><div class="product-buy"><div class="price">'+money(pi.base)+((pi.hasProductPromo&&pi.compareAt>pi.base||pi.hasReferenceDiscount)?' <span class="old-price">'+money(pi.compareAt)+'</span>':'')+'</div><button class="mini-btn" data-add="'+esc(p.id)+'"'+(Number(p.stock||0)<=0?' disabled':'')+'>'+(Number(p.stock||0)<=0?'Indisponible':'Ajouter +')+'</button></div></div></article>'}).join(''):'<div class="empty">Nos prochaines offres seront bientôt disponibles.</div>';
  host.hidden=false;
 }
+function normalizeCategoryToken(value){
+ return String(value||"").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
+}
+function productBelongsToCategory(product,selectedCategory){
+ const categoryTokens=String(product?.category||"").split(/[|/]/).map(normalizeCategoryToken).filter(Boolean);
+ const groups={
+  "cosmetiques beaute":["maquillage","rouge a levres","maquillage visage","maquillage pour les yeux","mascaras","sourcils","parfums","parfumerie","soins du visage","soins du corps","soin mains","soins mains","cremes solaires corps apres soleil"],
+  "soins dermatologiques":["soins du visage","hydratant visage","anti rides anti age","anti age","serums","nettoyant visage","soin contour des yeux","taches","soins pour peau abimee","soins reparateurs","cicatrices","eczema","rougeurs","vergetures","acne"],
+  "parapharmacie":["sante et bien etre","complements alimentaires vitamines","complements alimentaires","materiel medical et accessoires","materiel medical","produits bucco dentaire","soins bucco dentaires","bandes et pansements","diabete","premiers soins","hygiene intime"],
+  "produits maman bebe":["produits pour bebe","puericulture","biberons et tetines","sucettes et attaches sucettes","maman et grossesse","produits d allaitement","accessoires puericulture","hydratation bebe","hygiene bebe","soins bebe","allaitement"],
+  "bebe maman":["produits pour bebe","puericulture","biberons et tetines","sucettes et attaches sucettes","maman et grossesse","produits d allaitement","accessoires puericulture","hydratation bebe","hygiene bebe","soins bebe","allaitement"],
+  "bien etre":["minceur","sommeil","detente et sommeil","stress detente","vitalite","sante et bien etre","complements alimentaires vitamines","vitamines et mineraux"],
+  "soins capillaires":["soins capillaires","soins cheveux","shampoing","apres shampoing","masque capillaire","huile et serum cheveux","coloration et soins pour cheveux colores","anti poux traitement et shampoings","cheveux"],
+  "produits naturels":["produits naturels","huiles naturelles","plantes tisanes","soins naturels"]
+ };
+ const key=normalizeCategoryToken(selectedCategory);
+ const aliases=groups[key];
+ if(!aliases)return categoryTokens.includes(key);
+ return categoryTokens.some(token=>aliases.some(alias=>token===normalizeCategoryToken(alias)||token.includes(normalizeCategoryToken(alias))));
+}
 function renderProducts(){
  const q=$("#search").value.toLowerCase(),cat=$("#category-filter").value,sort=$("#sort").value;
- let list=products.filter(p=>{const matchesQuery=!q||[p.name,p.brand,p.category,p.sku].join(" ").toLowerCase().includes(q);const matchesCategory=!cat||(cat==="__promotions__"?(isVerifiedLacdpProduct(p)&&(Number(p.promo_price)>0||(!p.promo_price&&promoIsActive()))):p.category===cat);return matchesQuery&&matchesCategory});
+ let list=products.filter(p=>{const matchesQuery=!q||[p.name,p.brand,p.category,p.sku].join(" ").toLowerCase().includes(q);const matchesCategory=!cat||(cat==="__promotions__"?(isVerifiedLacdpProduct(p)&&(Number(p.promo_price)>0||(!p.promo_price&&promoIsActive()))):productBelongsToCategory(p,cat));return matchesQuery&&matchesCategory});
  if(sort==="price-asc")list.sort((a,b)=>Number(b.is_featured===true)-Number(a.is_featured===true)||priceInfo(a).final-priceInfo(b).final);
  if(sort==="price-desc")list.sort((a,b)=>Number(b.is_featured===true)-Number(a.is_featured===true)||priceInfo(b).final-priceInfo(a).final);
  if(sort==="name")list.sort((a,b)=>Number(b.is_featured===true)-Number(a.is_featured===true)||a.name.localeCompare(b.name,"fr"));
