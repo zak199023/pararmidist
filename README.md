@@ -94,7 +94,7 @@ Les tables publiques contrôlées sont protégées par RLS. Les rôles applicati
 
 ### Migrations
 
-Les migrations versionnées se trouvent dans `supabase/migrations/`. La migration `20261129135000_lacdp_offer_eligibility_and_price_rule.sql` ajoute la validation LACDP.MA et la règle de prix automatique côté base.
+Les migrations versionnées se trouvent dans `supabase/migrations/`. Les migrations `20261129135000_lacdp_offer_eligibility_and_price_rule.sql` et `20261129141000_fix_lacdp_url_validation_and_search_path.sql` ajoutent puis renforcent la validation LACDP.MA, la règle de prix automatique côté base et la configuration sûre du search_path.
 
 Ne pas rejouer les anciennes migrations sur une base déjà migrée. Vérifier l'état réel du projet Supabase avant toute opération.
 
