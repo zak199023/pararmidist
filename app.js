@@ -24,7 +24,7 @@ let categories = [], subcategories = [], shippingRates = [];
 let adminStockMovements = [], adminReturns = [], adminExchanges = [], adminLosses = [];
 let promoConfig = {active:false, discount_rate:5, starts_at:null, ends_at:null};
 let promoConfigLoaded = false;
-let adminOrders = [], adminProducts = [], adminCustomers = [], adminPromo = null, adminPromoError = null, adminTab = "overview";
+let adminOrders = [], adminProducts = [], adminCustomers = [], adminCustomerDirectory = [], adminPromo = null, adminPromoError = null, adminTab = "overview";
 let csvImportRows = [], csvImportFileName = "", csvValidationErrors = [];
 const sample = [
  {id:"demo-1",name:"Sérum éclat visage",brand:"Sélection beauté",category:"Cosmétiques & Beauté",description:"Un essentiel pour compléter votre routine beauté.",price:189,promo_price:null,image_url:"",sku:"PRD-001",published:true},
@@ -357,26 +357,33 @@ async function fetchAllAdminRows(table,orderColumn="created_at"){
 }
 async function loadAdminData(){
  if(!db||!isAdmin)return;
- const [ordersRes,productsRes,customersRes,promoRes,movementsRes,returnsRes,exchangesRes,lossesRes]=await Promise.all([
+ const [ordersRes,productsRes,customersRes,customerDirectoryRes,promoRes,movementsRes,returnsRes,exchangesRes,lossesRes]=await Promise.all([
   fetchAllAdminRows("orders"),
   fetchAllProducts(false).then(data=>({data,error:null})).catch(error=>({data:null,error})),
   fetchAllAdminRows("customers","last_order_at"),
+  fetchAllAdminRows("customer_directory","last_order_at"),
   db.from("promotion_settings").select("*").eq("id",1).maybeSingle(),
   fetchAllAdminRows("stock_movements"),
   fetchAllAdminRows("order_returns"),
   fetchAllAdminRows("product_exchanges"),
   fetchAllAdminRows("stock_losses")
  ]);
- const failed=[ordersRes,productsRes,customersRes,movementsRes,returnsRes,exchangesRes,lossesRes].find(x=>x.error);
+ const failed=[ordersRes,productsRes,customersRes,customerDirectoryRes,movementsRes,returnsRes,exchangesRes,lossesRes].find(x=>x.error);
  if(failed){$("#admin-workspace").innerHTML=`<div class="admin-error">Impossible de charger les données : ${esc(failed.error.message)}.</div>`;return}
- adminOrders=ordersRes.data||[];adminProducts=productsRes.data||[];adminCustomers=customersRes.data||[];adminPromo=promoRes.data||null;adminPromoError=promoRes.error?.message||null;
+ adminOrders=ordersRes.data||[];adminProducts=productsRes.data||[];adminCustomers=customersRes.data||[];adminCustomerDirectory=customerDirectoryRes.data||[];adminPromo=promoRes.data||null;adminPromoError=promoRes.error?.message||null;
  adminStockMovements=movementsRes.data||[];adminReturns=returnsRes.data||[];adminExchanges=exchangesRes.data||[];adminLosses=lossesRes.data||[];
  if(adminPromo)promoConfig=adminPromo;
  renderAdminTab();
 }
 function isRevenueOrder(o){return o.status!=='cancelled'&&(o.status==='delivered'||o.payment_status==='paid')}
 function orderDate(o){return new Date(o.created_at||Date.now())}
-function customerRows(){return adminCustomers}
+function customerRows(){return adminCustomers.map(c=>({...c,customer_code:customerCodeForPhone(c.phone)}))}
+function normalizeCustomerPhone(phone){return String(phone||'').replace(/[^0-9]/g,'')}
+function customerCodeForPhone(phone){const normalized=normalizeCustomerPhone(phone);return adminCustomerDirectory.find(c=>c.phone_normalized===normalized)?.customer_code||'—'}
+function customerOrderGroups(orders){const map=new Map();orders.forEach(o=>{const key=normalizeCustomerPhone(o.phone)||String(o.phone||o.id);if(!map.has(key))map.set(key,{phone:o.phone||'',name:o.customer_name||'Client',code:customerCodeForPhone(o.phone),orders:[],latest:o.created_at});const g=map.get(key);g.orders.push(o);if(new Date(o.created_at)>new Date(g.latest))g.latest=o.created_at});return [...map.values()].sort((a,b)=>new Date(b.latest)-new Date(a.latest))}
+function renderCustomerOrderHistory(orders){const groups=customerOrderGroups(orders);let out='<section class="admin-card customer-history-report"><div class="admin-card-head"><h4>Historique des commandes par client</h4><span class="admin-count">'+groups.length+' client(s)</span></div><input id="report-customer-history-search" placeholder="Rechercher par code, nom ou téléphone…"><div id="report-customer-history-list">';groups.forEach(g=>{const paid=g.orders.filter(isRevenueOrder).reduce((sum,o)=>sum+Number(o.total||0),0);out+='<details class="customer-history-item"><summary><b>'+esc(g.code)+'</b> · '+esc(g.name)+' · '+esc(g.phone)+' <span>'+g.orders.length+' commande(s) · '+money(paid)+' encaissés / livrés</span></summary><div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Commande</th><th>Date</th><th>Articles</th><th>Total</th><th>Statut</th></tr></thead><tbody>';g.orders.sort((a,b)=>new Date(b.created_at)-new Date(a.created_at)).forEach(o=>{const items=(Array.isArray(o.items)?o.items:[]).map(i=>(i.name||'Article')+' × '+Number(i.quantity||1)).join(', ');out+='<tr><td>'+esc(orderReference(o))+'</td><td>'+new Date(o.created_at).toLocaleDateString('fr-MA')+'</td><td>'+esc(items||'Détail indisponible')+'</td><td>'+money(o.total)+'</td><td>'+esc(statusLabel(o.status))+'</td></tr>'});out+='</tbody></table></div></details>'});if(!groups.length)out+='<p class="admin-empty">Aucune commande enregistrée pour le moment.</p>';return out+'</div></section>'}
+function bindCustomerHistorySearch(){const input=$("#report-customer-history-search"),list=$("#report-customer-history-list");if(!input||!list)return;input.oninput=()=>{const q=input.value.trim().toLowerCase();list.querySelectorAll('.customer-history-item').forEach(item=>item.hidden=!item.textContent.toLowerCase().includes(q))}}
+
 function localDateString(date){const y=date.getFullYear(),m=String(date.getMonth()+1).padStart(2,"0"),d=String(date.getDate()).padStart(2,"0");return `${y}-${m}-${d}`}
 function dateWithinReportRange(value,from,to){const d=new Date(value);if(!Number.isFinite(d.getTime()))return false;const start=from?new Date(from+"T00:00:00"):null,end=to?new Date(to+"T00:00:00"):null;if(end)end.setDate(end.getDate()+1);return (!start||d>=start)&&(!end||d<end)}
 function filteredOrders(){const from=$("#report-from")?.value,to=$("#report-to")?.value;return adminOrders.filter(o=>dateWithinReportRange(orderDate(o),from,to))}
