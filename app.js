@@ -4,6 +4,7 @@ const money = n => new Intl.NumberFormat("fr-MA",{style:"currency",currency:"MAD
 const $ = s => document.querySelector(s);
 function readSavedCart(){try{const value=JSON.parse(localStorage.getItem("prd-cart")||"[]");return Array.isArray(value)?value.filter(x=>x&&typeof x.id==="string"&&Number.isInteger(Number(x.qty))&&Number(x.qty)>0).map(x=>({id:x.id,qty:Number(x.qty)})):[]}catch{return[]}}
 let db = null, products = [], cart = readSavedCart(), isAdmin = false;
+let checkoutShippingRates = [], checkoutShippingRatesLoaded = false;
 let promoConfig = {active:false, discount_rate:5, starts_at:null, ends_at:null};
 let promoConfigLoaded = false;
 let adminOrders = [], adminProducts = [], adminCustomers = [], adminPromo = null, adminPromoError = null, adminAdvertisements = [], adminStockMovements = [], adminStockLosses = [], adminReturns = [], adminExchanges = [], adminShippingRates = [], adminCategories = [], adminSubcategories = [], adminTab = "overview";
@@ -110,14 +111,34 @@ function checkoutModal(open){
  if(el)el.classList.toggle("open",open);
  if(back)back.classList.toggle("open",open);
 }
-function startWebsiteOrder(){
+async function loadCheckoutShippingRates(){
+ if(!db)return false;
+ const {data,error}=await db.from("shipping_rates").select("city,shipping_fee,is_active");
+ if(error){console.warn("Tarifs de livraison non chargés :",error.message);checkoutShippingRatesLoaded=false;return false}
+ checkoutShippingRates=(data||[]).filter(x=>x.is_active===true);checkoutShippingRatesLoaded=true;return true;
+}
+function checkoutShippingFee(city){
+ if(normalizeCityName(city)==="casablanca")return 0;
+ if(!checkoutShippingRatesLoaded)return null;
+ const rate=checkoutShippingRates.find(x=>normalizeCityName(x.city)===normalizeCityName(city));
+ return rate?Number(rate.shipping_fee):50;
+}
+function updateCheckoutPriceSummary(){
+ const summary=$("#checkout-price-summary");if(!summary)return;
+ const lines=cart.map(x=>{const p=products.find(z=>z.id===x.id);return p?{...p,qty:x.qty}:null}).filter(Boolean);
+ const base=lines.reduce((sum,p)=>sum+priceInfo(p).base*p.qty,0);
+ const discount=lines.reduce((sum,p)=>sum+priceInfo(p).saving*p.qty,0);
+ const city=$("#c-city")?.value.trim()||"";
+ const shipping=city?checkoutShippingFee(city):null;
+ const total=base-discount+(shipping??0);
+ summary.innerHTML=`<div><span>Sous-total</span><b>${money(base)}</b></div>${discount?`<div><span>Remise Rmi-Dist</span><b>− ${money(discount)}</b></div>`:''}<div><span>Livraison${city?` à ${esc(city)}`:''}</span><b>${shipping===null?"Saisissez la ville":shipping===0?"Gratuite":money(shipping)}</b></div><div class="checkout-grand-total"><span>Total estimé</span><b>${shipping===null?"À calculer":money(total)}</b></div><small>Casablanca : livraison gratuite. Autres villes : tarif enregistré par ville, ou 50 DH si aucun tarif n’est configuré. Le serveur recalcule le montant définitif.</small>`;
+}
+async function startWebsiteOrder(){
  if(!cart.length){toast("Votre panier est vide.");return}
  if(!db){toast("Configurez Supabase pour enregistrer les commandes.");return}
  if(!promoConfigLoaded){toast("Les tarifs sont en cours de vérification. Réessayez dans un instant.");return}
- const lines=cart.map(x=>{const p=products.find(z=>z.id===x.id)||sample.find(z=>z.id===x.id);return p?{...p,qty:x.qty}:null}).filter(Boolean);
- const base=lines.reduce((s,p)=>s+priceInfo(p).base*p.qty,0),discount=lines.reduce((s,p)=>s+priceInfo(p).saving*p.qty,0),total=base-discount;
- const summary=$("#checkout-price-summary");if(summary)summary.innerHTML=`<div><span>Sous-total</span><b>${money(base)}</b></div>${discount?`<div><span>Remise Rmi-Dist</span><b>− ${money(discount)}</b></div>`:''}<div class="checkout-grand-total"><span>Total à payer</span><b>${money(total)}</b></div><small>La remise générale ne se cumule pas avec un prix déjà promotionnel. Le montant définitif est recalculé par notre serveur.</small>`;
- checkoutModal(true);
+ await loadCheckoutShippingRates();
+ checkoutModal(true);updateCheckoutPriceSummary();
 }
 function showOrderConfirmation(order,reference){
  const old=document.getElementById("order-success-modal");if(old)old.remove();
@@ -422,7 +443,7 @@ document.addEventListener("click",async e=>{
 });
 $("#search").addEventListener("input",renderProducts);$("#category-filter").addEventListener("change",renderProducts);$("#sort").addEventListener("change",renderProducts);
 $("#cart-open").onclick=()=>drawer(true);$("#account-open").onclick=async()=>{await refreshAuth();$("#account-modal").classList.add("open");$("#account-backdrop").classList.add("open");accountPanel()};$("#account-backdrop").onclick=()=>{$("#account-modal").classList.remove("open");$("#account-backdrop").classList.remove("open")};$("#account-close").onclick=()=>{$("#account-modal").classList.remove("open");$("#account-backdrop").classList.remove("open")};$("#drawer-backdrop").onclick=()=>drawer(false);document.querySelectorAll("[data-close]").forEach(x=>x.onclick=()=>drawer(false));
-$("#checkout").onclick=startWebsiteOrder;$("#admin-open").onclick=()=>{modal(true);adminLogin()};$("#modal-backdrop").onclick=()=>modal(false);document.querySelectorAll("[data-modal-close]").forEach(x=>x.onclick=()=>modal(false));
+$("#checkout").onclick=startWebsiteOrder;$("#c-city").addEventListener("input",updateCheckoutPriceSummary);$("#admin-open").onclick=()=>{modal(true);adminLogin()};$("#modal-backdrop").onclick=()=>modal(false);document.querySelectorAll("[data-modal-close]").forEach(x=>x.onclick=()=>modal(false));
 $("#menu-toggle").onclick=()=>$("#main-nav").classList.toggle("show");document.querySelectorAll("#main-nav a").forEach(a=>a.onclick=()=>$("#main-nav").classList.remove("show"));
 $("#year").textContent=new Date().getFullYear();initCasaZoneSelector();loadProducts();renderCart();refreshAuth();if(db){loadAdvertisements();loadPromoConfig().then(()=>{renderProducts();renderCart()});db.auth.onAuthStateChange(()=>refreshAuth())}
 if(!configured())console.info("Mode aperçu local actif. Consultez README.md pour connecter Supabase.");
