@@ -5,7 +5,7 @@ const $ = s => document.querySelector(s);
 let db = null, products = [], cart = JSON.parse(localStorage.getItem("prd-cart")||"[]"), isAdmin = false;
 let promoConfig = {active:false, discount_rate:5, starts_at:null, ends_at:null};
 let promoConfigLoaded = false;
-let adminOrders = [], adminProducts = [], adminCustomers = [], adminPromo = null, adminPromoError = null, adminTab = "overview";
+let adminOrders = [], adminProducts = [], adminCustomers = [], adminPromo = null, adminPromoError = null, adminAdvertisements = [], adminTab = "overview";
 let csvImportRows = [], csvImportFileName = "", csvValidationErrors = [];
 const sample = [
  {id:"demo-1",name:"Sérum éclat visage",brand:"Sélection beauté",category:"Cosmétiques & Beauté",description:"Un essentiel pour compléter votre routine beauté.",price:189,promo_price:null,image_url:"",sku:"PRD-001",stock:10,published:true},
@@ -40,6 +40,16 @@ async function loadProducts(){
   if(failed){console.error(failed);toast("Impossible de charger le catalogue.");products=[]}else products=all;
  }else products=sample;
  renderProducts();
+}
+async function loadAdvertisements(){
+ if(!db)return;
+ const now=new Date().toISOString();
+ const {data,error}=await db.from("advertisements").select("*").eq("is_active",true).or(`starts_at.is.null,starts_at.lte.${now}`).or(`ends_at.is.null,ends_at.gt.${now}`).order("sort_order",{ascending:true}).order("created_at",{ascending:false});
+ if(error){console.warn("Annonces indisponibles :",error.message);return}
+ const host=$("#advertisements");if(!host)return;
+ const rows=data||[];
+ host.innerHTML=rows.length?rows.map(a=>`<article class="ad-card">${a.image_url?`<img src="${esc(a.image_url)}" alt="${esc(a.title)}" loading="lazy">`:""}<div><p class="eyebrow">À LA UNE</p><h3>${esc(a.title)}</h3>${a.body?`<p>${esc(a.body)}</p>`:""}${a.link_url?`<a class="btn btn-dark" href="${esc(a.link_url)}" target="_blank" rel="noopener noreferrer">${esc(a.button_label||"Découvrir")}</a>`:""}</div></article>`).join(""):"";
+ host.hidden=!rows.length;
 }
 function renderProducts(){
  const q=$("#search").value.toLowerCase(),cat=$("#category-filter").value,sort=$("#sort").value;
@@ -155,7 +165,7 @@ const statusLabel=s=>({pending:"En attente",confirmed:"Confirmée",preparing:"En
 function adminDashboard(){
  adminTab="overview";
  $("#admin-modal").classList.add("admin-modal-wide");
- $("#admin-content").innerHTML=`<div class="admin-shell"><div class="admin-topline"><div><p class="eyebrow">CENTRE DE PILOTAGE</p><h3>Gestion Rmi-Dist</h3><p class="admin-hint">Vue centralisée de votre activité commerciale. Les données proviennent de Supabase.</p></div><button class="btn btn-light" id="admin-refresh">Actualiser</button></div><nav class="admin-tabs" aria-label="Navigation administration"><button data-admin-tab="overview" class="active">Vue générale</button><button data-admin-tab="orders">Commandes</button><button data-admin-tab="customers">Clients</button><button data-admin-tab="products">Produits</button><button data-admin-tab="promotion">Promotions</button><button data-admin-tab="reports">Rapports</button></nav><div id="admin-workspace"><div class="admin-loading">Chargement des données commerciales…</div></div><div class="admin-footer"><span>Session administrateur sécurisée</span><button class="btn btn-light" id="admin-logout">Déconnexion</button></div></div>`;
+ $("#admin-content").innerHTML=`<div class="admin-shell"><div class="admin-topline"><div><p class="eyebrow">CENTRE DE PILOTAGE</p><h3>Gestion Rmi-Dist</h3><p class="admin-hint">Vue centralisée de votre activité commerciale. Les données proviennent de Supabase.</p></div><button class="btn btn-light" id="admin-refresh">Actualiser</button></div><nav class="admin-tabs" aria-label="Navigation administration"><button data-admin-tab="overview" class="active">Vue générale</button><button data-admin-tab="orders">Commandes</button><button data-admin-tab="customers">Clients</button><button data-admin-tab="products">Produits</button><button data-admin-tab="promotion">Promotions</button><button data-admin-tab="advertisements">Publicités</button><button data-admin-tab="reports">Rapports</button></nav><div id="admin-workspace"><div class="admin-loading">Chargement des données commerciales…</div></div><div class="admin-footer"><span>Session administrateur sécurisée</span><button class="btn btn-light" id="admin-logout">Déconnexion</button></div></div>`;
  $("#admin-refresh").onclick=loadAdminData;
  $("#admin-logout").onclick=async()=>{await db.auth.signOut();isAdmin=false;$("#admin-modal").classList.remove("admin-modal-wide");adminLogin()};
  loadAdminData();
@@ -163,14 +173,15 @@ function adminDashboard(){
 async function fetchAllRows(table,orderColumn){let all=[],start=0,batch=1000;while(true){const {data,error}=await db.from(table).select("*").order(orderColumn,{ascending:false}).range(start,start+batch-1);if(error)return {data:null,error};all.push(...(data||[]));if(!data||data.length<batch)break;start+=batch}return {data:all,error:null};}
 async function loadAdminData(){
  if(!db||!isAdmin)return;
- const [ordersRes,productsRes,customersRes,promoRes]=await Promise.all([
+ const [ordersRes,productsRes,customersRes,promoRes,adsRes]=await Promise.all([
   db.from("orders").select("*").order("created_at",{ascending:false}).limit(2000),
   fetchAllRows("products","created_at"),
   db.from("customers").select("*").order("last_order_at",{ascending:false}).limit(5000),
-  db.from("promotion_settings").select("*").eq("id",1).maybeSingle()
+  db.from("promotion_settings").select("*").eq("id",1).maybeSingle(),
+  db.from("advertisements").select("*").order("sort_order",{ascending:true}).order("created_at",{ascending:false})
  ]);
  if(ordersRes.error||productsRes.error||customersRes.error){$("#admin-workspace").innerHTML=`<div class="admin-error">Impossible de charger les données : ${esc(ordersRes.error?.message||productsRes.error?.message||customersRes.error?.message||'Erreur Supabase')}. Vérifiez la migration professionnelle V6.</div>`;return}
- adminOrders=ordersRes.data||[];adminProducts=productsRes.data||[];adminCustomers=customersRes.data||[];adminPromo=promoRes.data||null;adminPromoError=promoRes.error?.message||null;
+ adminOrders=ordersRes.data||[];adminProducts=productsRes.data||[];adminCustomers=customersRes.data||[];adminPromo=promoRes.data||null;adminPromoError=promoRes.error?.message||null;adminAdvertisements=adsRes.data||[];
  if(adminPromo)promoConfig=adminPromo;
  renderAdminTab();
 }
@@ -239,6 +250,10 @@ function renderAdminTab(){
   const pr=adminPromo||{active:true,discount_rate:5,starts_at:null,ends_at:null};
   host.innerHTML=`${adminPromoError?`<div class="admin-error">La table de campagne n’est pas disponible. Exécutez la migration 20261122_professional_commerce.sql dans Supabase. Détail : ${esc(adminPromoError)}</div>`:''}<div class="admin-card promotion-editor"><h4>Campagne Rmi-Dist</h4><p>La remise générale s'applique uniquement aux produits sans prix promotionnel. Un article déjà en promotion ne reçoit pas une deuxième réduction.</p><label class="admin-toggle"><input id="promo-active" type="checkbox" ${pr.active?'checked':''}> Campagne active</label><label>Taux de remise (%)<input id="promo-rate" type="number" min="0" max="90" step="0.5" value="${Number(pr.discount_rate||5)}"></label><div class="admin-form-grid"><label>Début de la campagne<input id="promo-start" type="datetime-local" value="${toLocalInput(pr.starts_at)}"></label><label>Fin de la campagne<input id="promo-end" type="datetime-local" value="${toLocalInput(pr.ends_at)}"></label></div><button class="btn btn-dark" id="promo-save">Enregistrer la campagne</button><p class="admin-note">Le serveur recalcule les prix et la remise au moment de la commande. Le montant envoyé par le navigateur n'est jamais considéré comme fiable.</p></div>`;
   $("#promo-save").onclick=savePromotion;
+ } else if(adminTab==='advertisements'){
+  host.innerHTML=`<section class="admin-card"><h4>Gérer les annonces publicitaires</h4><p>Les annonces actives s'affichent automatiquement sur la page d'accueil selon leurs dates.</p><div class="admin-product-form"><label>Titre<input id="ad-title" required></label><label>Texte<input id="ad-body"></label><label>Image (URL)<input id="ad-image" type="url"></label><label>Lien (URL)<input id="ad-link" type="url"></label><label>Texte du bouton<input id="ad-button" value="Découvrir"></label><label>Ordre d'affichage<input id="ad-order" type="number" value="0"></label><label>Début<input id="ad-start" type="datetime-local"></label><label>Fin<input id="ad-end" type="datetime-local"></label><label class="admin-toggle"><input id="ad-active" type="checkbox" checked> Annonce active</label><input id="ad-id" type="hidden"><button class="btn btn-dark" id="ad-save">Enregistrer l'annonce</button><button class="btn btn-light" id="ad-cancel" type="button">Effacer le formulaire</button></div></section><div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Titre</th><th>Période</th><th>État</th><th>Ordre</th><th>Actions</th></tr></thead><tbody>${adminAdvertisements.map(a=>`<tr><td><b>${esc(a.title)}</b><small>${esc(a.body||"")}</small></td><td>${a.starts_at?new Date(a.starts_at).toLocaleString("fr-MA"):"Dès maintenant"}<small>${a.ends_at?new Date(a.ends_at).toLocaleString("fr-MA"):"Sans date de fin"}</small></td><td>${a.is_active?"Active":"Masquée"}</td><td>${Number(a.sort_order||0)}</td><td><button class="admin-edit" data-ad-edit="${esc(a.id)}">Modifier</button> <button class="admin-danger" data-ad-delete="${esc(a.id)}">Supprimer</button></td></tr>`).join("")||'<tr><td colspan="5">Aucune annonce créée.</td></tr>'}</tbody></table></div>`;
+  $("#ad-save").onclick=saveAdvertisement;
+  $("#ad-cancel").onclick=()=>{["ad-id","ad-title","ad-body","ad-image","ad-link","ad-start","ad-end"].forEach(id=>$("#"+id).value="");$("#ad-button").value="Découvrir";$("#ad-order").value="0";$("#ad-active").checked=true};
  } else if(adminTab==='reports'){
   host.innerHTML=`<div class="admin-section-head"><div><h4>Rapports commerciaux</h4><p>Choisissez une période pour analyser les commandes et les ventes.</p></div><button class="btn btn-light" id="report-print">Imprimer / Enregistrer en PDF</button></div><div class="report-filters"><label>Du<input id="report-from" type="date"></label><label>Au<input id="report-to" type="date"></label><button class="btn btn-dark" id="report-apply">Appliquer</button></div><div id="report-result">${renderReportHtml(adminOrders)}</div>`;
   $("#report-apply").onclick=()=>{$("#report-result").innerHTML=renderReportHtml(filteredOrders())};
@@ -285,6 +300,17 @@ async function saveAdminProduct(){
  const result=productId?await db.from('products').update(payload).eq('id',productId):await db.from('products').insert(payload);
  if(result.error){toast('Erreur : '+result.error.message);return}toast(productId?'Produit modifié.':'Produit ajouté.');await loadProducts();await loadAdminData();adminTab='products';renderAdminTab();
 }
+async function saveAdvertisement(){
+ const id=$("#ad-id").value,title=$("#ad-title").value.trim(),image=$("#ad-image").value.trim(),link=$("#ad-link").value.trim(),start=$("#ad-start").value||null,end=$("#ad-end").value||null;
+ if(!title){toast("Le titre de l'annonce est obligatoire.");return}
+ if(start&&end&&new Date(end)<=new Date(start)){toast("La date de fin doit être après la date de début.");return}
+ const validUrl=u=>!u||/^https:\/\//i.test(u);
+ if(!validUrl(image)||!validUrl(link)){toast("Les liens doivent commencer par https://.");return}
+ const payload={title,body:$("#ad-body").value.trim()||null,image_url:image||null,link_url:link||null,button_label:$("#ad-button").value.trim()||"Découvrir",sort_order:Number($("#ad-order").value||0),starts_at:start?new Date(start).toISOString():null,ends_at:end?new Date(end).toISOString():null,is_active:$("#ad-active").checked,updated_at:new Date().toISOString()};
+ const result=id?await db.from("advertisements").update(payload).eq("id",id):await db.from("advertisements").insert(payload);
+ if(result.error){toast("Annonce non enregistrée : "+result.error.message);return}
+ toast(id?"Annonce mise à jour.":"Annonce créée.");await loadAdminData();adminTab="advertisements";renderAdminTab();await loadAdvertisements();
+}
 async function savePromotion(){
  const rate=Number($("#promo-rate").value),active=$("#promo-active").checked,start=$("#promo-start").value||null,end=$("#promo-end").value||null;
  if(!Number.isFinite(rate)||rate<0||rate>90){toast('Le taux doit être compris entre 0 et 90 %.');return}
@@ -316,6 +342,8 @@ document.addEventListener("click",async e=>{
  const qty=e.target.closest("[data-qty]");if(qty){const l=cart.find(x=>x.id===qty.dataset.qty);if(l){const p=products.find(x=>x.id===l.id);const next=l.qty+Number(qty.dataset.delta);if(next<=0)cart=cart.filter(x=>x.id!==l.id);else if(p&&next>Number(p.stock||0)){toast("Quantité maximale disponible atteinte.");return}else l.qty=next;saveCart()}}
  const rem=e.target.closest("[data-remove]");if(rem){cart=cart.filter(x=>x.id!==rem.dataset.remove);saveCart()}
  const edit=e.target.closest('[data-edit-product]');if(edit&&db&&isAdmin){const product=adminProducts.find(x=>String(x.id)===edit.dataset.editProduct);if(product){adminTab='products';renderAdminTab();$("#p-id").value=product.id;$("#p-name").value=product.name||'';$("#p-category").value=product.category||ADMIN_CATEGORIES[0];$("#p-price").value=product.price??'';$("#p-brand").value=product.brand||'';$("#p-sku").value=product.sku||'';$("#p-promo").value=product.promo_price??'';$("#p-stock").value=product.stock??0;$("#p-featured").checked=product.is_featured===true;$("#p-image").value=product.image_url||'';$("#p-desc").value=product.description||'';$("#p-save").textContent='Enregistrer les modifications';$("#p-cancel-edit").hidden=false;$("#p-name").focus()}return}
+ const adEdit=e.target.closest("[data-ad-edit]");if(adEdit&&db&&isAdmin){const a=adminAdvertisements.find(x=>String(x.id)===adEdit.dataset.adEdit);if(a){adminTab="advertisements";renderAdminTab();$("#ad-id").value=a.id;$("#ad-title").value=a.title||"";$("#ad-body").value=a.body||"";$("#ad-image").value=a.image_url||"";$("#ad-link").value=a.link_url||"";$("#ad-button").value=a.button_label||"Découvrir";$("#ad-order").value=a.sort_order??0;$("#ad-start").value=toLocalInput(a.starts_at);$("#ad-end").value=toLocalInput(a.ends_at);$("#ad-active").checked=a.is_active===true;$("#ad-title").focus()}return}
+ const adDelete=e.target.closest("[data-ad-delete]");if(adDelete&&db&&isAdmin){if(confirm("Supprimer cette annonce ?")){const {error}=await db.from("advertisements").delete().eq("id",adDelete.dataset.adDelete);if(error)toast("Suppression impossible : "+error.message);else{await loadAdminData();adminTab="advertisements";renderAdminTab();await loadAdvertisements();toast("Annonce supprimée.")}}return}
  const del=e.target.closest("[data-delete]");if(del&&db&&isAdmin){if(confirm("Supprimer ce produit ?")){const {error}=await db.from("products").delete().eq("id",del.dataset.delete);if(error)toast(error.message);else{await loadProducts();await loadAdminData();adminTab="products";renderAdminTab();toast("Produit supprimé.")}}}
  const cat=e.target.closest("[data-category]");if(cat){$("#category-filter").value=cat.dataset.category;renderProducts();$("#boutique").scrollIntoView()}
 });
@@ -323,5 +351,5 @@ $("#search").addEventListener("input",renderProducts);$("#category-filter").addE
 $("#cart-open").onclick=()=>drawer(true);$("#account-open").onclick=async()=>{await refreshAuth();$("#account-modal").classList.add("open");$("#account-backdrop").classList.add("open");accountPanel()};$("#account-backdrop").onclick=()=>{$("#account-modal").classList.remove("open");$("#account-backdrop").classList.remove("open")};$("#account-close").onclick=()=>{$("#account-modal").classList.remove("open");$("#account-backdrop").classList.remove("open")};$("#drawer-backdrop").onclick=()=>drawer(false);document.querySelectorAll("[data-close]").forEach(x=>x.onclick=()=>drawer(false));
 $("#checkout").onclick=startWebsiteOrder;$("#admin-open").onclick=()=>{modal(true);adminLogin()};$("#modal-backdrop").onclick=()=>modal(false);document.querySelectorAll("[data-modal-close]").forEach(x=>x.onclick=()=>modal(false));
 $("#menu-toggle").onclick=()=>$("#main-nav").classList.toggle("show");document.querySelectorAll("#main-nav a").forEach(a=>a.onclick=()=>$("#main-nav").classList.remove("show"));
-$("#year").textContent=new Date().getFullYear();initCasaZoneSelector();loadProducts();renderCart();refreshAuth();if(db){loadPromoConfig().then(()=>{renderProducts();renderCart()});db.auth.onAuthStateChange(()=>refreshAuth())}
+$("#year").textContent=new Date().getFullYear();initCasaZoneSelector();loadProducts();renderCart();refreshAuth();if(db){loadAdvertisements();loadPromoConfig().then(()=>{renderProducts();renderCart()});db.auth.onAuthStateChange(()=>refreshAuth())}
 if(!configured())console.info("Mode aperçu local actif. Consultez README.md pour connecter Supabase.");
