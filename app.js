@@ -34,8 +34,11 @@ async function loadPromoConfig(){
  if(!error&&data){promoConfig=data;promoConfigLoaded=true}else{promoConfig={active:false,discount_rate:5,starts_at:null,ends_at:null};promoConfigLoaded=false;if(error)console.warn("Paramètres promotionnels non chargés :",error.message)}
 }
 async function loadProducts(){
- if(db){const {data,error}=await db.from("products").select("*").eq("published",true).order("is_featured",{ascending:false}).order("featured_sort",{ascending:true}).order("created_at",{ascending:false}).range(0,4999);if(error){console.error(error);toast("Impossible de charger le catalogue.");products=[]}else products=data||[]}
- else products=sample;
+ if(db){
+  const all=[];let start=0,batch=1000,failed=null;
+  while(true){const {data,error}=await db.from("products").select("*").eq("published",true).order("is_featured",{ascending:false}).order("featured_sort",{ascending:true}).order("created_at",{ascending:false}).range(start,start+batch-1);if(error){failed=error;break}all.push(...(data||[]));if(!data||data.length<batch)break;start+=batch}
+  if(failed){console.error(failed);toast("Impossible de charger le catalogue.");products=[]}else products=all;
+ }else products=sample;
  renderProducts();
 }
 function renderProducts(){
@@ -153,14 +156,9 @@ function adminDashboard(){
  $("#admin-logout").onclick=async()=>{await db.auth.signOut();isAdmin=false;$("#admin-modal").classList.remove("admin-modal-wide");adminLogin()};
  loadAdminData();
 }
-async function loadAdminData(){
+async function fetchAllRows(table,orderColumn){let all=[],start=0,batch=1000;while(true){const {data,error}=await db.from(table).select("*").order(orderColumn,{ascending:false}).range(start,start+batch-1);if(error)return {data:null,error};all.push(...(data||[]));if(!data||data.length<batch)break;start+=batch}return {data:all,error:null};}\nasync function loadAdminData(){
  if(!db||!isAdmin)return;
- const [ordersRes,productsRes,customersRes,promoRes]=await Promise.all([
-  db.from("orders").select("*").order("created_at",{ascending:false}).limit(2000),
-  db.from("products").select("*").order("created_at",{ascending:false}).limit(5000),
-  db.from("customers").select("*").order("last_order_at",{ascending:false}).limit(5000),
-  db.from("promotion_settings").select("*").eq("id",1).maybeSingle()
- ]);
+ const [ordersRes,productsRes,customersRes,promoRes]=await Promise.all([\n  db.from("orders").select("*").order("created_at",{ascending:false}).limit(2000),\n  fetchAllRows("products","created_at"),\n  db.from("customers").select("*").order("last_order_at",{ascending:false}).limit(5000),\n  db.from("promotion_settings").select("*").eq("id",1).maybeSingle()\n ]);
  if(ordersRes.error||productsRes.error||customersRes.error){$("#admin-workspace").innerHTML=`<div class="admin-error">Impossible de charger les données : ${esc(ordersRes.error?.message||productsRes.error?.message||customersRes.error?.message||'Erreur Supabase')}. Vérifiez la migration professionnelle V6.</div>`;return}
  adminOrders=ordersRes.data||[];adminProducts=productsRes.data||[];adminCustomers=customersRes.data||[];adminPromo=promoRes.data||null;adminPromoError=promoRes.error?.message||null;
  if(adminPromo)promoConfig=adminPromo;
