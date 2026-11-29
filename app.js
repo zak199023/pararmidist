@@ -163,7 +163,8 @@ async function loadAdminData(){
   db.from("orders").select("*").order("created_at",{ascending:false}).limit(2000),
   fetchAllRows("products","created_at"),
   db.from("customers").select("*").order("last_order_at",{ascending:false}).limit(5000),
-  db.from("promotion_settings").select("*").eq("id",1).maybeSingle()\n ]);
+  db.from("promotion_settings").select("*").eq("id",1).maybeSingle()
+ ]);
  if(ordersRes.error||productsRes.error||customersRes.error){$("#admin-workspace").innerHTML=`<div class="admin-error">Impossible de charger les données : ${esc(ordersRes.error?.message||productsRes.error?.message||customersRes.error?.message||'Erreur Supabase')}. Vérifiez la migration professionnelle V6.</div>`;return}
  adminOrders=ordersRes.data||[];adminProducts=productsRes.data||[];adminCustomers=customersRes.data||[];adminPromo=promoRes.data||null;adminPromoError=promoRes.error?.message||null;
  if(adminPromo)promoConfig=adminPromo;
