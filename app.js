@@ -97,7 +97,8 @@ function productBelongsToCategory(product,selectedCategory){
  };
  const key=normalizeCategoryToken(selectedCategory);
  const aliases=groups[key];
- if(!aliases)return categoryTokens.includes(key);
+ if(categoryTokens.includes(key))return true;
+ if(!aliases)return false;
  return categoryTokens.some(token=>aliases.some(alias=>token===normalizeCategoryToken(alias)||token.includes(normalizeCategoryToken(alias))));
 }
 function renderProducts(){
