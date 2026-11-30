@@ -300,3 +300,20 @@ footer{background:#720021;color:#fff;padding:28px clamp(20px,7vw,110px) 16px}
 @media(max-width:1000px){.product-grid.is-carousel>.product-card{flex-basis:clamp(180px,31%,235px);width:clamp(180px,31%,235px)}}
 @media(max-width:620px){.product-grid.is-carousel{gap:10px}.product-grid.is-carousel>.product-card{flex-basis:72%;width:72%}#weekly-offers.is-carousel>.product-card{flex-basis:68%;width:68%}}
 @media(prefers-reduced-motion:reduce){.product-grid.is-carousel{scroll-behavior:auto}}
+
+
+/* Bandeau animé des marques du catalogue Rmi-Dist */
+.brand-showcase{padding:22px clamp(18px,4vw,60px) 25px;background:linear-gradient(110deg,#fff8fa,#ffe8ee 48%,#fff8fa);border-top:1px solid #f2c5d0;border-bottom:1px solid #f2c5d0;text-align:center;overflow:hidden}
+.brand-showcase .ornament-heading{margin-bottom:14px}
+.brand-showcase .ornament-heading h2{font-size:clamp(22px,2.2vw,30px);font-style:italic}
+.brand-marquee{width:100%;overflow:hidden;position:relative;mask-image:linear-gradient(90deg,transparent,#000 5%,#000 95%,transparent)}
+.brand-marquee-track{display:flex;width:max-content;gap:15px;animation:rmiBrandTicker 52s linear infinite;will-change:transform}
+.brand-marquee:hover .brand-marquee-track,.brand-marquee:focus-within .brand-marquee-track{animation-play-state:paused}
+.brand-logo-chip{width:166px;min-height:84px;flex:0 0 166px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;border:1px solid #f0c2ce;border-radius:15px;background:linear-gradient(145deg,#fff,#fff7f9);box-shadow:0 3px 10px #7f153012;color:var(--wine-dark);cursor:pointer;transition:transform .2s,border-color .2s,box-shadow .2s}
+.brand-logo-chip:hover{transform:translateY(-3px);border-color:#d77a96;box-shadow:0 7px 16px #7f153020}
+.brand-logo-mark{width:31px;height:31px;display:grid;place-items:center;border:1px solid #c18a43;border-radius:50%;background:linear-gradient(145deg,#fffdf8,#f4e5c7);color:#8e0732;font-family:"Playfair Display",serif;font-size:11px;font-weight:700;letter-spacing:.04em}
+.brand-logo-name{max-width:148px;font-family:"Playfair Display",serif;font-size:13px;font-weight:700;line-height:1.2;white-space:normal}
+.brand-clear{margin-top:13px;border:0;background:transparent;color:var(--wine);font-size:11px;font-weight:700;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+@keyframes rmiBrandTicker{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+@media(max-width:620px){.brand-showcase{padding:18px 10px}.brand-logo-chip{width:140px;flex-basis:140px;min-height:76px}.brand-logo-name{font-size:12px}}
+@media(prefers-reduced-motion:reduce){.brand-marquee-track{animation:none;transform:none}.brand-marquee{overflow-x:auto;mask-image:none}}
