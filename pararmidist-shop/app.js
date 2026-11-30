@@ -79,6 +79,17 @@ function renderWeeklyOffers(){
  const offers=products.filter(p=>p.is_featured===true&&p.published!==false&&Number(p.stock||0)>0&&isVerifiedLacdpProduct(p)).sort((a,b)=>Number(a.featured_sort||0)-Number(b.featured_sort||0));
  host.innerHTML=offers.length?offers.map(p=>{const pi=priceInfo(p);return '<article class="product-card is-featured"><div class="product-image">'+(p.image_url?'<img src="'+esc(p.image_url)+'" alt="'+esc(p.name)+'" loading="lazy">':'<div class="product-placeholder">✿</div>')+'<span class="featured-tag">Offre de la semaine</span></div><div class="product-info"><div class="product-brand">'+esc(p.brand||"Rmi-Dist")+'</div><div class="product-name">'+esc(p.name)+'</div><div class="product-meta">'+esc(p.category||"")+(productPackLabel(p)?' · '+esc(productPackLabel(p)):'')+'</div><button class="product-detail-link" type="button" data-product-detail="'+esc(p.id)+'">Voir la description</button><div class="product-buy"><div class="price">'+money(pi.base)+((pi.hasProductPromo&&pi.compareAt>pi.base||pi.hasReferenceDiscount)?' <span class="old-price">'+money(pi.compareAt)+'</span>':'')+'</div><button class="mini-btn" data-add="'+esc(p.id)+'"'+(Number(p.stock||0)<=0?' disabled':'')+'>'+(Number(p.stock||0)<=0?'Indisponible':'Ajouter +')+'</button></div></div></article>'}).join(''):'<div class="empty">Nos prochaines offres seront bientôt disponibles.</div>';
  host.hidden=false;
+ setupAutoCarousel(host);
+}
+function setupAutoCarousel(host){
+ if(!host||host.dataset.carouselReady==="true")return;
+ host.dataset.carouselReady="true";
+ host.classList.add("is-carousel");
+ let timer=null;
+ const step=()=>{const first=host.querySelector(".product-card");if(!first||host.scrollWidth<=host.clientWidth+8)return;const distance=first.getBoundingClientRect().width+parseFloat(getComputedStyle(host).columnGap||getComputedStyle(host).gap||0);const atEnd=host.scrollLeft+host.clientWidth>=host.scrollWidth-8;host.scrollTo({left:atEnd?0:host.scrollLeft+distance,behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"})};
+ const start=()=>{if(!timer&&!window.matchMedia("(prefers-reduced-motion: reduce)").matches)timer=window.setInterval(step,3600)};
+ const stop=()=>{if(timer){window.clearInterval(timer);timer=null}};
+ host.addEventListener("mouseenter",stop);host.addEventListener("mouseleave",start);host.addEventListener("focusin",stop);host.addEventListener("focusout",start);host.addEventListener("touchstart",stop,{passive:true});host.addEventListener("touchend",()=>window.setTimeout(start,1800),{passive:true});document.addEventListener("visibilitychange",()=>document.hidden?stop():start());start();
 }
 function normalizeCategoryToken(value){
  return String(value||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
@@ -110,6 +121,7 @@ function renderProducts(){
  $("#product-total").textContent=`${list.length} produit(s)`;
  renderWeeklyOffers();
  $("#products").innerHTML=list.length?list.map(p=>{const pi=priceInfo(p);return `<article class="product-card ${p.is_featured?"is-featured":""}"><div class="product-image">${p.image_url?`<img src="${esc(p.image_url)}" alt="${esc(p.name)}" loading="lazy">`:`<div class="product-placeholder">✿</div>`}${p.is_featured?`<span class="featured-tag">Offre de la semaine</span>`:""}${Number(p.stock||0)<=0?`<span class="stock-tag stock-out">Rupture de stock</span>`:Number(p.stock)<=5?`<span class="stock-tag stock-low">Stock faible</span>`:""}</div><div class="product-info"><div class="product-brand">${esc(p.brand||"Rmi-Dist")}</div><div class="product-name">${esc(p.name)}</div><div class="product-meta">${esc(p.category||"")}</div>${productPackLabel(p)?`<div class="product-pack-label">${esc(productPackLabel(p))}</div>`:""}<button class="product-detail-link" type="button" data-product-detail="${esc(p.id)}">Voir la description</button><div class="product-buy"><div class="price">${money(pi.base)} ${(pi.hasProductPromo&&pi.compareAt>pi.base||pi.hasReferenceDiscount)?`<span class="price-discount-note">−${Math.round((1-pi.base/pi.compareAt)*100)}%</span>`:pi.rate?`<span class="price-discount-note">−${pi.rate}% au panier</span>`:""} ${(pi.hasProductPromo&&pi.compareAt>pi.base||pi.hasReferenceDiscount)?`<span class="old-price">${money(pi.compareAt)}</span>`:""}</div><button class="mini-btn" data-add="${esc(p.id)}" ${Number(p.stock||0)<=0?"disabled":""}>${Number(p.stock||0)<=0?"Indisponible":"Ajouter +"}</button></div></div></article>`}).join(''):'<div class="empty">Aucun produit trouvé. Contactez-nous pour un conseil personnalisé.</div>';
+ setupAutoCarousel($("#products"));
 }
 
 function productPackLabel(p){
