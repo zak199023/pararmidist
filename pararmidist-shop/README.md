@@ -1,4 +1,6 @@
-# Rmi-Dist — version professionnelle V7
+# Rmi-Dist — dossier local synchronisé
+
+> **NOTE — VERSION DE TEST SYNCHRONISÉE :** Le dossier `pararmidist-shop/` a été aligné sur l'application Rmi-Dist actuelle de la branche `dev/remove-5-percent-banner`. Les anciennes consignes V7 ci-dessous décrivent une version antérieure et ne doivent plus être utilisées pour déployer, modifier les stocks ou rejouer des migrations. Consultez le `README.md` à la racine du dépôt comme référence. Aucun déploiement n'a été effectué.
 
 Boutique web Rmi-Dist (Netlify) connectée à Supabase. Cette version est construite à partir de la dernière archive V6 et conserve les tables et commandes existantes.
 
