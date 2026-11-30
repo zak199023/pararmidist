@@ -1,121 +1,98 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
-const cors = {
+const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
-const round2 = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100;
 
-Deno.serve(async (req) => {
-  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
-  if (req.method !== "POST") return Response.json({ error: "Method not allowed" }, { status: 405, headers: cors });
+function response(data: unknown, status = 200) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: { ...corsHeaders, "Content-Type": "application/json" },
+  });
+}
+
+Deno.serve(async (req: Request) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
+  if (req.method !== "POST") return response({ error: "Method not allowed" }, 405);
 
   try {
-    const url = Deno.env.get("SUPABASE_URL")!;
-    const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-    const admin = createClient(url, serviceKey);
-    const authHeader = req.headers.get("Authorization") ?? "";
-    let customerUserId: string | null = null;
-    if (authHeader.startsWith("Bearer ")) {
-      const token = authHeader.slice(7);
-      const { data: authData } = await admin.auth.getUser(token);
-      customerUserId = authData.user?.id ?? null;
+    const url = Deno.env.get("SUPABASE_URL");
+    const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+    const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
+    if (!url || !serviceKey || !anonKey) {
+      console.error("Missing Supabase environment variables");
+      return response({ error: "Configuration serveur incorrecte." }, 500);
+    }
+
+    const admin = createClient(url, serviceKey, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+
+    // Public checkout accepts the project's publishable API key; signed-in
+    // customers may additionally send a user access token.
+    const apiKey = req.headers.get("apikey");
+    const publishableKey = "sb_publishable_AF7DhI63sGlRQXtnGZ3l-w_9EBLu1yQ";
+    if (!apiKey || (apiKey !== anonKey && apiKey !== publishableKey)) {
+      return response({ error: "Clé API invalide." }, 401);
+    }
+
+    let userId: string | null = null;
+    const authHeader = req.headers.get("Authorization");
+    const token = authHeader?.replace(/^Bearer\s+/i, "").trim();
+
+    // Supabase JS may use the publishable API key as the default bearer token.
+    // Only validate a distinct bearer token as a signed-in customer's session.
+    if (token && token !== anonKey && token !== apiKey) {
+      const authClient = createClient(url, anonKey, {
+        auth: { persistSession: false, autoRefreshToken: false },
+      });
+      const { data, error } = await authClient.auth.getUser(token);
+      if (error || !data.user) {
+        return response({ error: "Session client invalide. Veuillez vous reconnecter." }, 401);
+      }
+      userId = data.user.id;
     }
 
     const body = await req.json();
-    const c = body.customer ?? {};
-    const rawItems = body.items ?? [];
-    if (!c.customer_name?.trim() || !c.phone?.trim() || !c.city?.trim() || !c.address?.trim())
-      return Response.json({ error: "Nom, téléphone, ville et adresse sont obligatoires." }, { status: 400, headers: cors });
-    if (!Array.isArray(rawItems) || rawItems.length < 1 || rawItems.length > 40)
-      return Response.json({ error: "Panier invalide." }, { status: 400, headers: cors });
-
-    const quantities = new Map<string, number>();
-    for (const item of rawItems) {
-      const id = String(item.product_id ?? "");
-      const qty = Number(item.quantity);
-      if (!id || !Number.isInteger(qty) || qty < 1 || qty > 50)
-        return Response.json({ error: "Article ou quantité invalide." }, { status: 400, headers: cors });
-      quantities.set(id, (quantities.get(id) ?? 0) + qty);
+    if (!body || typeof body !== "object") return response({ error: "Requête invalide." }, 400);
+    const customer = body.customer;
+    const items = body.items;
+    if (!customer || typeof customer !== "object") {
+      return response({ error: "Informations client manquantes." }, 400);
+    }
+    if (!Array.isArray(items) || items.length < 1 || items.length > 40) {
+      return response({ error: "Panier invalide." }, 400);
     }
 
-    const ids = [...quantities.keys()];
-    const { data: products, error: productError } = await admin
-      .from("products").select("id,name,sku,price,promo_price,published").in("id", ids);
-    if (productError) throw productError;
-    if (!products || products.length !== ids.length)
-      return Response.json({ error: "Un produit du panier est introuvable." }, { status: 400, headers: cors });
+    const { data, error } = await admin.rpc("create_order_secure", {
+      p_customer: customer,
+      p_items: items,
+      p_user_id: userId,
+    });
 
-    const { data: campaign, error: campaignError } = await admin
-      .from("promotion_settings").select("active,discount_rate,starts_at,ends_at").eq("id", 1).maybeSingle();
-    if (campaignError) throw campaignError;
-    const now = Date.now();
-    const campaignActive = !!campaign?.active
-      && (!campaign.starts_at || now >= new Date(campaign.starts_at).getTime())
-      && (!campaign.ends_at || now <= new Date(campaign.ends_at).getTime());
-    const configuredRate = campaignActive ? Number(campaign.discount_rate || 0) : 0;
-
-    let subtotalBeforeDiscount = 0;
-    let discountAmount = 0;
-    let discountedLines = 0;
-    const items = [];
-    for (const p of products) {
-      const quantity = quantities.get(p.id)!;
-      if (!p.published) return Response.json({ error: `Produit indisponible : ${p.name}` }, { status: 400, headers: cors });
-      const hasProductPromotion = p.promo_price !== null && p.promo_price !== undefined && Number(p.promo_price) > 0;
-      const baseUnitPrice = Number(hasProductPromotion ? p.promo_price : p.price);
-      const lineRate = hasProductPromotion ? 0 : configuredRate;
-      const unitDiscount = round2(baseUnitPrice * lineRate / 100);
-      const unitPrice = round2(baseUnitPrice - unitDiscount);
-      const lineDiscount = round2(unitDiscount * quantity);
-      const lineTotal = round2(unitPrice * quantity);
-      subtotalBeforeDiscount += round2(baseUnitPrice * quantity);
-      discountAmount += lineDiscount;
-      if (lineRate > 0) discountedLines++;
-      items.push({
-        product_id: p.id,
-        name: p.name,
-        sku: p.sku,
-        quantity,
-        base_unit_price: baseUnitPrice,
-        unit_price: unitPrice,
-        discount_rate: lineRate,
-        line_discount: lineDiscount,
-        line_total: lineTotal,
-        product_promotion_applied: hasProductPromotion,
-      });
+    if (error) {
+      console.error("Order creation error:", error.message);
+      const message = error.message || "";
+      if (message.includes("Stock insuffisant")) return response({ error: message }, 409);
+      if (message.includes("Ville non desservie")) return response({ error: message }, 400);
+      if (message.includes("indisponible")) return response({ error: message }, 409);
+      if (
+        message.includes("obligatoires") ||
+        message.includes("invalide") ||
+        message.includes("introuvable")
+      ) return response({ error: message }, 400);
+      return response({ error: "Impossible d'enregistrer la commande." }, 500);
     }
 
-    subtotalBeforeDiscount = round2(subtotalBeforeDiscount);
-    discountAmount = round2(discountAmount);
-    const shippingFee = 0;
-    const total = round2(Math.max(0, subtotalBeforeDiscount - discountAmount + shippingFee));
-    const appliedRate = discountedLines > 0 ? configuredRate : 0;
-    const orderNumber = `PRD-${Date.now()}`;
-    const order = {
-      user_id: customerUserId,
-      customer_name: c.customer_name.trim(),
-      phone: c.phone.trim(),
-      email: c.email?.trim() || null,
-      city: c.city.trim(),
-      address: c.address.trim(),
-      notes: c.notes?.trim() || null,
-      items,
-      subtotal: subtotalBeforeDiscount,
-      subtotal_before_discount: subtotalBeforeDiscount,
-      discount_amount: discountAmount,
-      discount_rate: appliedRate,
-      shipping_fee: shippingFee,
-      total,
-      payment_method: "cash_on_delivery",
-      status: "pending",
-    };
-    const { data: saved, error: insertError } = await admin.from("orders").insert(order).select("*").single();
-    if (insertError) throw insertError;
-    return Response.json({ order: { ...saved, order_number: orderNumber } }, { status: 200, headers: cors });
+    return response({
+      success: true,
+      message: "Commande enregistrée avec succès.",
+      order: data,
+    });
   } catch (err) {
-    console.error(err);
-    return Response.json({ error: "Impossible d'enregistrer la commande." }, { status: 500, headers: cors });
+    console.error("Unexpected order error:", err);
+    return response({ error: "Une erreur est survenue lors de la commande." }, 500);
   }
 });
