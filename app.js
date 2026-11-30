@@ -172,7 +172,10 @@ function updateCheckoutPriceSummary(){
 async function startWebsiteOrder(){
  if(!cart.length){toast("Votre panier est vide.");return}
  if(!db){toast("Configurez Supabase pour enregistrer les commandes.");return}
- if(!promoConfigLoaded){toast("Les tarifs sont en cours de vérification. Réessayez dans un instant.");return}
+ // Promotion settings improve the displayed estimate, but their temporary
+ // unavailability must not prevent checkout: create_order_secure recalculates
+ // the authoritative prices and shipping on the server.
+ if(!promoConfigLoaded)await loadPromoConfig();
  await loadCheckoutShippingRates();
  checkoutModal(true);updateCheckoutPriceSummary();
 }
