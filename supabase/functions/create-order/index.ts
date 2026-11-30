@@ -86,10 +86,36 @@ Deno.serve(async (req: Request) => {
       return response({ error: "Impossible d'enregistrer la commande." }, 500);
     }
 
+    // Generate the invoice reference immediately after the secure order insert.
+    // The database service key stays server-side and is never returned to the browser.
+    const createdAt = data?.created_at ? new Date(data.created_at) : new Date();
+    const invoiceNumber = `FAC-${createdAt.getFullYear()}-${data?.order_number || String(data?.id || "").slice(0, 8).toUpperCase()}`;
+    let invoiceSaved = null;
+    if (data?.id) {
+      const { data: saved, error: invoiceError } = await admin
+        .from("orders")
+        .update({ invoice_number: invoiceNumber, invoiced_at: new Date().toISOString() })
+        .eq("id", data.id)
+        .is("invoice_number", null)
+        .select("invoice_number,invoiced_at")
+        .maybeSingle();
+      if (invoiceError) {
+        console.error("Invoice numbering error:", invoiceError.message);
+      } else {
+        invoiceSaved = saved;
+      }
+    }
+
+    const order = {
+      ...data,
+      invoice_number: invoiceSaved?.invoice_number || data?.invoice_number || invoiceNumber,
+      invoiced_at: invoiceSaved?.invoiced_at || data?.invoiced_at || new Date().toISOString(),
+    };
+
     return response({
       success: true,
-      message: "Commande enregistrée avec succès.",
-      order: data,
+      message: "Commande enregistrée et facture numérotée.",
+      order,
     });
   } catch (err) {
     console.error("Unexpected order error:", err);
