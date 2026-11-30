@@ -289,3 +289,14 @@ footer{background:#720021;color:#fff;padding:28px clamp(20px,7vw,110px) 16px}
  .home-promo-panels{grid-template-columns:1fr;padding-bottom:16px}
  .home-promo-panel:first-child{grid-column:auto}
 }
+
+
+/* Carrousels produits et offres Rmi-Dist */
+.product-grid.is-carousel{display:flex!important;flex-wrap:nowrap!important;gap:14px;overflow-x:auto;overflow-y:hidden;padding:4px 3px 16px;scroll-snap-type:x mandatory;scroll-behavior:smooth;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;scrollbar-width:thin;scrollbar-color:#d98aa2 #fff0f4}
+.product-grid.is-carousel>.product-card{flex:0 0 clamp(190px,21%,260px);width:clamp(190px,21%,260px);scroll-snap-align:start}
+#weekly-offers.is-carousel>.product-card{flex-basis:clamp(175px,19%,235px);width:clamp(175px,19%,235px)}
+.product-grid.is-carousel>.empty{flex:1 0 100%}
+.product-grid.is-carousel::-webkit-scrollbar{height:7px}.product-grid.is-carousel::-webkit-scrollbar-track{background:#fff0f4;border-radius:99px}.product-grid.is-carousel::-webkit-scrollbar-thumb{background:#d98aa2;border-radius:99px}
+@media(max-width:1000px){.product-grid.is-carousel>.product-card{flex-basis:clamp(180px,31%,235px);width:clamp(180px,31%,235px)}}
+@media(max-width:620px){.product-grid.is-carousel{gap:10px}.product-grid.is-carousel>.product-card{flex-basis:72%;width:72%}#weekly-offers.is-carousel>.product-card{flex-basis:68%;width:68%}}
+@media(prefers-reduced-motion:reduce){.product-grid.is-carousel{scroll-behavior:auto}}
