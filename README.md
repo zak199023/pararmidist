@@ -1,75 +1,127 @@
-# ParaRmi-Dist — version professionnelle V7
+# Rmi-Dist — boutique e-commerce (environnement de test)
 
-Boutique web ParaRmi-Dist (Netlify) connectée à Supabase. Cette version est construite à partir de la dernière archive V6 et conserve les tables et commandes existantes.
+Rmi-Dist est une boutique marocaine dédiée à la beauté, la santé et au bien-être. Ce dépôt contient la version de travail du site et ses intégrations Supabase.
 
-## Nouveautés V7
-- Vente directe indépendante du stock : aucune vérification, réservation ou décrémentation de quantité disponible lors d’une commande.
-- Suppression du stock de l’interface catalogue et du modèle/import CSV ; une ancienne colonne `products.stock` peut rester dans Supabase mais elle est ignorée et n’influence jamais les ventes.
-- Numéro WhatsApp commercial : 0660622369 (format international `212660622369`).
-- Après la commande, le client reçoit uniquement une notification de confirmation sur le site ; aucun message WhatsApp automatique n’est envoyé.
-- Les règles de prix existantes sont conservées : prix barré et indication −38 % sur les produits concernés, puis remise générale de 5 % au panier uniquement pour les produits sans prix promotionnel.
+> **Statut : TEST UNIQUEMENT.** Ne pas déployer, publier, fusionner dans `main`, ni activer les commandes réelles sans autorisation explicite.
 
-## Fonctionnalités conservées de V6
-- Remise générale de 5 % calculée côté serveur, non cumulable avec `promo_price`.
-- Paramètres de campagne modifiables par l'administrateur (activation, taux, dates).
-- Panier et récapitulatif de commande affichant sous-total, remise et total estimatif.
-- Tableau de bord : chiffre d'affaires livré/payé, commandes, clients identifiés et produits publiés.
-- Gestion des commandes avec recherche et mise à jour du statut.
-- Fichier clients CRM dans `public.customers`, importé depuis les commandes historiques et synchronisé avec les nouvelles commandes (téléphone comme clé de regroupement, y compris les invités).
-- Gestion catalogue : ajout, modification et suppression de produits.
-- Rapports par période, meilleurs produits vendus et impression/enregistrement PDF.
-- Bannière promotionnelle simplifiée sans photo ni appel à rejoindre WhatsApp ; le bouton WhatsApp flottant reste un accès « Plus d’informations ».
-- Ajustements responsive pour limiter les textes qui débordent.
+## Dépôt et environnement
 
-## Ce qui n'est PAS changé
-- Aucune table existante n'est supprimée ou recréée.
-- Les commandes, profils, utilisateurs et produits existants ne sont pas effacés.
-- Les rôles existants restent `admin` et `customer`.
-- Le paiement CMI demeure une préparation technique non activée tant que le contrat marchand et la documentation officielle ne sont pas disponibles.
+- Dépôt GitHub : `zak199023/pararmidist`
+- Branche de travail : `dev/remove-5-percent-banner`
+- Projet Supabase : `hzosrdvaajjfenbzjxhg`
+- Site de prévisualisation existant : `https://pararmidist.pararmidist.workers.dev/`
+- Devise : MAD (DH)
+- Langue de l'interface : français
 
-## Installation obligatoire
-1. Sauvegardez votre projet Supabase et gardez le déploiement Netlify précédent disponible comme retour arrière.
-2. Dans Supabase SQL Editor, exécutez uniquement `supabase/migrations/20261122_professional_commerce.sql` si elle n’a pas déjà été appliquée. Les modifications V7 de vente directe ne nécessitent aucune nouvelle migration SQL. Les migrations historiques V5 ne doivent pas être rejouées sur une base déjà à jour.
-3. Redéployez la fonction `create-order` mise à jour : `supabase functions deploy create-order`.
-4. Vérifiez que les secrets Edge Functions `SUPABASE_URL` et `SUPABASE_SERVICE_ROLE_KEY` sont configurés. Ne les placez jamais dans `app.js`.
-5. Déployez le dossier `pararmidist-shop` sur Netlify (celui qui contient directement `index.html`, `app.js`, `styles.css` et `assets/`).
-6. Connectez-vous à l'administration avec le compte qui possède déjà le rôle `admin` dans `public.profiles`.
-7. Ouvrez l'onglet Promotions et vérifiez la période de campagne avant d'accepter les commandes.
+## Identité
 
-## Règle de remise
-- Un produit sans prix promotionnel reçoit le taux général configuré (5 % par défaut).
-- Un produit avec `promo_price` utilise ce prix et ne reçoit PAS une remise supplémentaire.
-- Le navigateur affiche une estimation ; l'Edge Function recharge les prix depuis Supabase et recalcule la remise avant l'insertion de la commande.
-- Les commandes enregistrent `subtotal_before_discount`, `discount_amount`, `discount_rate`, `subtotal`, `total` et le détail des lignes dans `items`.
+- Nom commercial affiché : **Rmi-Dist**
+- Signature : **Beauté • Santé • Bien-être**
+- Univers visuel : bordeaux, rose poudré et blanc
+- Ne pas réintroduire l'ancien nom ParaRmi-Dist dans l'interface.
+- Pas de bannière générale de réduction de 5 % sur la page d'accueil.
 
-## Où sont stockées les données ?
-- `public.orders` : commandes, coordonnées fournies au checkout, lignes de produits, quantités, totaux, remises, statut et moyen de paiement.
-- `auth.users` : comptes d'authentification des clients inscrits.
-- `public.profiles` : profil et rôle (`admin` ou `customer`).
-- `public.customers` : fichier client CRM, regroupé par téléphone normalisé ; la migration importe les clients déjà présents dans `orders` et un trigger synchronise les nouvelles commandes et changements de statut.
-- `public.products` : catalogue.
-- `public.promotion_settings` : paramètres de la campagne 5 %.
+## Catalogue et prix
 
-Les clients invités sont également enregistrés dans `public.customers` à partir des coordonnées de commande. Leurs informations reflètent ce qu'ils ont communiqué au moment de commander ; les comptes inscrits restent dans `auth.users` et `profiles`.
+La base contient 1 344 produits, 8 catégories et 61 sous-catégories. Les stocks actuels sont des valeurs de test : ne pas les réinitialiser ni les modifier sans accord.
 
-## Limites à connaître
-- Le tableau de bord charge jusqu'à 2 000 commandes récentes, 5 000 clients et 1 000 produits ; pour une activité à très gros volume, il faudra ajouter pagination et agrégations serveur.
-- Les coûts d'achat ne sont pas stockés dans `products` : la marge nette et la rentabilité réelle ne peuvent donc pas être calculées honnêtement à ce stade.
-- Les rapports peuvent être imprimés ou enregistrés en PDF via le navigateur ; aucun export Excel n'est inclus dans cette version.
-- Les clients invités ne disposent pas d'un espace historique personnel tant qu'ils ne créent pas de compte. Leurs commandes restent visibles dans l'administration.
-- Les données historiques ne sont pas réécrites pour inventer des remises passées : les nouveaux champs de remise des anciennes commandes sont initialisés à zéro.
+Deux modes de prix sont prévus pour chaque produit, y compris les offres de la semaine :
 
-## Test après installation
-- Ajouter une commande avec un produit normal : vérifier la remise de 5 %.
-- Ajouter un produit avec prix promotionnel : vérifier qu'il ne reçoit pas les 5 % supplémentaires.
-- Commander un panier mixte : vérifier que seule la ligne sans promotion reçoit la remise générale.
-- Vérifier la ligne dans `public.orders` : sous-total, remise et total.
-- Modifier un statut de commande depuis l'administration.
-- Vérifier que le client apparaît dans l'onglet Clients après une commande.
-- Imprimer un rapport PDF.
+1. **Automatique** : saisir le prix barré vérifié sur `parauniversdiscount.ma`. Le prix Rmi-Dist est calculé à 62 % du prix de référence (réduction de 38 %).
+2. **Manuel** : l'administrateur saisit directement le prix de vente Rmi-Dist.
 
-Coordonnées : ParaRmi-Dist · Casablanca, Maroc · +212 660-622369 · pararmidist@gmail.com · devise MAD.
+La base applique désormais cette formule côté serveur pour les produits en mode automatique. Aucun prix de catalogue n'a été converti automatiquement : les 1 344 produits restent en mode manuel tant que l'administrateur ne renseigne pas une référence vérifiée.
 
+## Fournisseur exclusif des promotions et offres
 
-## Impression et partage des commandes
-Dans Administration > Commandes, les actions Imprimer, Gmail et WhatsApp produisent un bon de commande ou un message prérempli à partir des données de la commande. L'administrateur valide lui-même l'impression ou l'envoi. Aucun ajout SQL n'est requis.
+Les produits affichés dans « Nos offres de la semaine » ou dans les promotions doivent être vérifiés sur **LACDP.MA**.
+
+- La fiche fournisseur est enregistrée dans `products.source_url`.
+- `products.lacdp_verified` indique qu'un administrateur a vérifié la correspondance du produit.
+- La base refuse les offres/promotions sans URL HTTPS LACDP.MA et validation.
+- Le catalogue n'est pas limité à ce fournisseur : cette règle concerne uniquement les offres et promotions.
+- À la dernière vérification, un seul produit est marqué comme vérifié : CeraVe Oil Control Gel-Crème Hydratant 52 ml. Il reste non publié.
+- Les produits sans preuve LACDP.MA ont été retirés de la sélection « offres de la semaine » sans être supprimés du catalogue.
+
+Ne jamais considérer une URL d'un autre revendeur comme preuve LACDP.MA et ne jamais inventer de lien fournisseur.
+
+## Livraison
+
+Tarifs actuellement enregistrés dans `public.shipping_rates` :
+
+| Ville | Frais |
+|---|---:|
+| Casablanca | Gratuit |
+| Agadir | 45 DH |
+| El Jadida | 30 DH |
+| Fès | 35 DH |
+| Kénitra | 30 DH |
+| Marrakech | 35 DH |
+| Meknès | 35 DH |
+| Mohammedia | 20 DH |
+| Oujda | 50 DH |
+| Rabat | 25 DH |
+| Salé | 25 DH |
+| Settat | 30 DH |
+| Tanger | 40 DH |
+
+La base conserve ces 13 tarifs. Le tarif par défaut des villes non configurées doit rester 50 DH. Les quartiers de Casablanca sont sélectionnés dans le formulaire de commande.
+
+## Fonctions déjà présentes dans le code
+
+- Catalogue, recherche, catégories, tri et détails produit.
+- Affichage du format/quantité lorsqu'il est détectable dans le nom ou la description.
+- Panier : ajout, quantité, suppression et calcul du total.
+- Formulaire de commande et appel de la fonction Edge `create-order`.
+- Comptes clients et authentification Supabase.
+- Administration : commandes, clients, produits, campagnes, annonces et rapports.
+- Import CSV avec validation, prix automatique ou manuel et traitement par lots.
+- Gestion des stocks affichée sur les produits (disponible, stock faible, rupture).
+- Génération/impression de bons de commande et factures depuis l'administration.
+
+Les modules stock avancé, retours/échanges, paramétrage complet des livraisons et certaines actions d'administration doivent encore faire l'objet de tests fonctionnels approfondis avant lancement.
+
+## Supabase
+
+Les tables principales incluent notamment :
+
+- `products`, `categories`, `subcategories`
+- `orders`, `customers`, `profiles`
+- `shipping_rates`, `promotion_settings`, `advertisements`
+- `stock_movements`, `order_returns`, `product_exchanges`, `stock_losses`
+
+Les tables publiques contrôlées sont protégées par RLS. Les rôles applicatifs sont `admin` et `customer`. Ne jamais exposer une clé `service_role` dans le navigateur.
+
+### Migrations
+
+Les migrations versionnées se trouvent dans `supabase/migrations/`. Les migrations `20261129135000_lacdp_offer_eligibility_and_price_rule.sql` et `20261129141000_fix_lacdp_url_validation_and_search_path.sql` ajoutent puis renforcent la validation LACDP.MA, la règle de prix automatique côté base et la configuration sûre du search_path.
+
+Ne pas rejouer les anciennes migrations sur une base déjà migrée. Vérifier l'état réel du projet Supabase avant toute opération.
+
+### Fonctions Edge
+
+- `create-order` : traitement serveur des commandes.
+- `cmi-create-payment` : préparation technique uniquement. Le paiement CMI reste désactivé tant que les informations et le contrat marchand ne sont pas validés.
+
+## Informations de facturation Rmi-Distribution
+
+Rmi-Distribution  
+2, rue Essanawbar, ex-Pelgnac, 20500 Casablanca, Maroc  
+RC : 469731 – Casablanca  
+ICE : 002595243000075  
+SARL au capital de 100 000 DH  
+Contact : Adil Mouniri — +212 660-622369
+
+Ne pas inventer l'identifiant fiscal (IF), la taxe professionnelle (TP) ni un taux de TVA non communiqué. Sur les bons de commande, afficher uniquement « Rmi-Dist ».
+
+## Tests connus et limites
+
+- Le panier a été testé : ajout, augmentation/diminution de quantité, suppression et récapitulatif.
+- L'ouverture du formulaire de commande a été testée.
+- La fonction SQL sécurisée de commande a été testée dans une transaction annulée : aucune commande ni mouvement de stock n'a été conservé.
+- Le bouton final « Confirmer ma commande » n'a pas été cliqué dans le navigateur afin d'éviter de créer une vraie commande.
+- L'activation de la protection contre les mots de passe compromis Supabase reste à faire dans les paramètres Auth.
+
+## Règle de publication
+
+Aucune publication, aucun déploiement Cloudflare/Netlify et aucune fusion dans `main` sans accord explicite. Terminer les tests des boutons, commandes, stock, retours, facturation, livraison et sécurité avant lancement.

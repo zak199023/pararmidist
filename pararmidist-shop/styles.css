@@ -35,7 +35,7 @@ a{color:inherit;text-decoration:none}button,input,select,textarea{font:inherit}
 .category-card b{font-family:"Playfair Display",serif;font-size:15px;line-height:1.35;text-align:left}.category-card i{font-style:normal;color:var(--wine);white-space:nowrap}
 .shop-section{padding-top:20px;background:linear-gradient(180deg,#fff8fa,#fff0f4)}
 .shop-tools{display:flex;align-items:center;justify-content:space-between;gap:15px;margin:0 8px 16px}.muted{font-size:12px;color:var(--muted)}
-.shop-filters{display:flex;gap:10px}.shop-tools select{border:1px solid var(--line);background:#fff;border-radius:20px;padding:10px 14px;font-size:12px;color:var(--ink)}
+.shop-filters{display:flex;gap:10px;flex-wrap:wrap}.shop-tools select{border:1px solid var(--line);background:#fff;border-radius:20px;padding:10px 14px;font-size:12px;color:var(--ink)}
 .product-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}
 .product-card{position:relative;min-width:0;overflow:hidden;border:1px solid #f4bdca;border-radius:23px;background:#fff;box-shadow:0 4px 12px #7f15301a;padding:8px;transition:.22s}
 .product-card:hover{transform:translateY(-4px);box-shadow:0 9px 22px #7f153025}
@@ -211,30 +211,132 @@ footer{background:#720021;color:#fff;padding:28px clamp(20px,7vw,110px) 16px}
 .order-actions .admin-edit{white-space:nowrap;font-size:12px;padding:7px 9px}
 .order-actions button:disabled{opacity:.42;cursor:not-allowed}
 @media(max-width:760px){.order-actions{min-width:150px}.order-actions .admin-edit{font-size:11px;padding:6px 7px}}
+.terms-accept{display:flex;align-items:flex-start;gap:9px;margin:14px 0;font-size:13px;line-height:1.5}.terms-accept input{margin-top:3px;flex:0 0 auto}.terms-accept a{color:var(--wine);text-decoration:underline}
 
-/* Importation CSV du catalogue */
-.csv-import-card{background:#fffafd}.csv-import-controls{display:flex;flex-wrap:wrap;align-items:end;gap:16px;margin:14px 0}.csv-import-controls>label:first-child{display:grid;gap:7px;font-size:12px;color:#76545e}.csv-import-controls input[type=file]{max-width:100%;font:inherit}.csv-update-option{display:flex;align-items:center;gap:8px;font-size:12px;color:#76545e}.csv-preview{margin:12px 0;padding:12px;border:1px dashed #dfb9c6;border-radius:10px;background:#fff;font-size:12px;color:#76545e;overflow:hidden}.csv-preview p{margin:7px 0}.csv-preview-table{max-width:100%;overflow:auto;margin-top:10px}.csv-preview-table table{border-collapse:collapse;min-width:620px;font-size:11px}.csv-preview-table th,.csv-preview-table td{padding:7px;border-bottom:1px solid #f0dbe1;text-align:left}.csv-preview details{margin-top:10px}.csv-preview details li{margin:4px 0}.csv-import-card #csv-run:disabled{opacity:.5;cursor:not-allowed}
 
-.price-discount-note{display:inline-block;margin-left:5px;padding:3px 6px;border-radius:6px;background:#fff0f4;color:#a10d42;font-size:10px;font-weight:800;vertical-align:middle}
+/* Rmi-Dist — alignement visuel sur la maquette approuvée */
+.reference-topbar{height:38px;min-height:38px;justify-content:space-between;padding:0 clamp(14px,3vw,48px);gap:clamp(8px,1.8vw,26px);font-family:"DM Sans",sans-serif;font-size:12px;font-weight:700;white-space:nowrap}
+.reference-topbar i{font-style:normal;color:#ffe0a6}
+.reference-topbar a,.reference-topbar .topbar-contact{color:#fff;text-decoration:none}
+.reference-topbar .topbar-social{letter-spacing:2px;color:#ffe0e8}
+.site-header{grid-template-columns:minmax(210px,330px) minmax(220px,1fr) auto;gap:clamp(12px,2vw,30px);min-height:94px}
+.brand-text{height:auto;display:flex;align-items:center;gap:12px;color:var(--wine);max-width:330px}
+.brand-lotus{font-size:48px;line-height:1;color:#c31b58;text-shadow:0 2px 8px #c31b5830}
+.brand-wordmark{font-family:"Playfair Display",serif;font-size:clamp(27px,3vw,42px);font-weight:700;line-height:.95}
+.brand-wordmark small{display:block;margin-top:7px;font-family:"Playfair Display",serif;font-size:13px;font-style:italic;letter-spacing:.04em}
+.main-nav{min-height:44px;padding:0 clamp(10px,2vw,32px);justify-content:space-around;font-size:14px;border-radius:0 0 22px 22px}
+.main-nav a{padding:12px clamp(8px,1.25vw,18px)}
+.hero-redesign{height:clamp(250px,20vw,360px);min-height:250px;position:relative;isolation:isolate;overflow:hidden;background:radial-gradient(ellipse at 82% 70%,#f7a9c1 0,transparent 36%),radial-gradient(ellipse at 8% 80%,#f6b3c8 0,transparent 27%),linear-gradient(105deg,#fff0f5 0%,#ffdce7 48%,#f8b8cc 100%)}
+.hero-redesign:before,.hero-redesign:after{content:"✿";position:absolute;z-index:-1;color:#e86e9a;opacity:.22;font-size:clamp(100px,18vw,260px);line-height:1;pointer-events:none}
+.hero-redesign:before{left:-2%;bottom:-30%;transform:rotate(-18deg)}
+.hero-redesign:after{right:4%;top:-38%;transform:rotate(22deg)}
 
-/* Rmi-Dist : grille de 8 rubriques et icônes pour les nouvelles catégories */
-.category-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
-.category-emoji{display:grid;place-items:center;width:42%;font-size:clamp(38px,4vw,58px);line-height:1;filter:drop-shadow(0 4px 4px #9d335522)}
-@media(max-width:1050px){.category-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
-@media(max-width:700px){.category-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.category-emoji{width:40%;font-size:38px}}
+.hero-copy{position:absolute;left:clamp(30px,11.5vw,190px);top:50%;transform:translateY(-50%);max-width:min(48%,600px);text-align:center}
+.hero-kicker{display:none}
+.hero-copy h1{margin:0 0 20px;color:#a50943;font-family:"Playfair Display",serif;font-size:clamp(30px,3.6vw,58px);font-style:italic;line-height:1.08;text-shadow:0 1px 0 #fff8}
+.hero-copy .btn{min-height:46px;padding:12px 26px;border-radius:28px;font-family:"Playfair Display",serif;font-size:15px}
+.trust-strip{grid-template-columns:repeat(5,minmax(0,1fr));padding:10px clamp(12px,2vw,32px);min-height:76px}
+.trust-strip div{gap:10px;font-size:13px;border-right:1px solid #d75b80}
+.trust-strip b.trust-icon{width:40px;height:40px;min-width:40px;color:#a50943;background:transparent;border:0;box-shadow:none}
+.trust-strip b.trust-icon svg{width:30px;height:30px}
+.weekly-offers-section{padding:14px clamp(18px,3vw,48px) 8px;background:linear-gradient(180deg,#fff9fb,#fff0f4)}
+.weekly-offers-section .ornament-heading{margin-bottom:12px}
+.weekly-offers-section .ornament-heading h2{font-size:clamp(23px,2.4vw,34px);font-style:italic}
+#weekly-offers.product-grid{grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+#weekly-offers .product-card{border-radius:18px;padding:6px}
+#weekly-offers .product-image{height:clamp(100px,10vw,145px);background:#fff}
+#weekly-offers .product-info{padding:8px 7px 7px;text-align:center}
+#weekly-offers .product-name{font-size:13px;min-height:34px;margin:4px 0}
+#weekly-offers .product-buy{justify-content:center;flex-wrap:wrap;margin-top:7px}
+#weekly-offers .mini-btn{padding:7px 10px;font-size:10px}
+#categories.categories-section{padding:12px clamp(14px,2vw,30px) 14px;background:#fff8fa}
+#categories .ornament-heading{display:none}
+#categories .category-grid{grid-template-columns:repeat(8,minmax(0,1fr));gap:8px}
+#categories .category-card{min-height:76px;padding:7px;border-radius:16px;gap:7px;justify-content:flex-start}
+#categories .category-art{width:35px;height:35px;object-fit:contain;font-size:30px;flex:0 0 35px}
+#categories .category-card b{font-size:11px;line-height:1.2}
+#categories .category-card i{display:inline-grid;width:19px;height:19px;margin-left:3px;border-radius:50%;place-items:center;background:var(--wine);color:#fff}
+.home-promo-panels{display:grid;grid-template-columns:1.15fr 1fr .8fr;gap:12px;padding:0 clamp(14px,2vw,30px) 22px;background:#fff8fa}
+.home-promo-panel{min-height:112px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 22px;border:1px solid #f3b7c8;border-radius:19px;overflow:hidden;background:linear-gradient(110deg,#d90a52,#ff5b8a);color:white;box-shadow:0 4px 12px #9d17401c}
+.home-promo-panel h3{margin:0 0 7px;font-family:"Playfair Display",serif;font-size:clamp(18px,2vw,28px);font-style:italic;line-height:1.05}
+.home-promo-panel p{margin:0;font-size:11px;line-height:1.5}
+.home-promo-panel a{display:inline-flex;align-items:center;justify-content:center;margin-top:10px;padding:8px 17px;border-radius:22px;background:#fff;color:#a50943;font-size:11px;font-weight:800;white-space:nowrap}
+.home-promo-panel .promo-symbol{font-size:clamp(35px,5vw,65px);line-height:1;opacity:.9}
+.home-promo-panel.news{background:linear-gradient(120deg,#fff,#ffe5ee);color:#a50943}
+.home-promo-panel.news a{background:#a50943;color:#fff}
+.home-promo-panel.arrivals{background:linear-gradient(120deg,#ffe3ec,#f6b5ca);color:#8e0732}
+@media(max-width:1000px){
+ .reference-topbar{justify-content:center;flex-wrap:wrap;height:auto;min-height:34px;padding:6px 10px;white-space:normal}
+ .site-header{grid-template-columns:1fr auto;gap:12px}.header-search{grid-column:1/-1;grid-row:2}
+ .main-nav{overflow-x:auto;justify-content:flex-start}.main-nav a{font-size:12px}
+ #categories .category-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+ #weekly-offers.product-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .home-promo-panels{grid-template-columns:1fr 1fr}.home-promo-panel:first-child{grid-column:1/-1}
+}
+@media(max-width:620px){
+ .reference-topbar{gap:8px;font-size:10px}.reference-topbar .topbar-social{display:none}
+ .brand-wordmark{font-size:29px}.brand-wordmark small{font-size:10px}.brand-lotus{font-size:35px}
+ .hero-redesign{height:250px;min-height:250px}
 
-/* Confirmation de commande Rmi-Dist */
-.order-success-modal{position:fixed;inset:0;z-index:120;background:#2d0618a8;display:grid;place-items:center;padding:18px}
-.order-success-card{position:relative;width:min(100%,480px);padding:30px 26px;border:1px solid #efc3cf;border-radius:22px;background:linear-gradient(145deg,#fff,#fff1f5);box-shadow:0 22px 70px #35081745;text-align:center;color:#65001f}
-.order-success-card h2{font-family:"Playfair Display",serif;font-size:27px;margin:8px 0 12px}
-.order-success-card p{font-size:13px;line-height:1.65}
-.order-success-mark{width:58px;height:58px;margin:0 auto 12px;border-radius:50%;display:grid;place-items:center;background:#168c48;color:white;font-size:32px;font-weight:800}
-.order-success-total{padding:12px;border-radius:10px;background:#fff;font-size:15px!important}
-.order-success-note{color:#806b72;font-size:11px!important}
-.order-success-card .btn{margin-top:9px}
-.order-success-close{position:absolute;right:14px;top:8px}
+ .hero-copy{left:12px;top:50%;max-width:58%;transform:translateY(-50%)}
+ .hero-copy h1{font-size:clamp(23px,7vw,34px)}
+ .hero-copy .btn{padding:10px 13px;font-size:11px}
+ .trust-strip{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;padding:10px}
+ .trust-strip div{justify-content:flex-start;border:0;font-size:11px}
+ #weekly-offers.product-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #weekly-offers .product-image{height:115px}
+ #categories .category-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .home-promo-panels{grid-template-columns:1fr;padding-bottom:16px}
+ .home-promo-panel:first-child{grid-column:auto}
+}
 
-/* Identité Rmi-Dist sans ancien visuel ParaRmi-Dist */
-.brand-text{display:flex;align-items:center;gap:10px;text-decoration:none;color:#760027;width:auto;min-width:220px}.brand-lotus{font-size:44px;line-height:1;color:#d62969;text-shadow:0 2px 0 #bd8740}.brand-wordmark{font-family:"Playfair Display",serif;font-size:36px;font-weight:700;line-height:1}.brand-wordmark small{display:block;font-family:"Playfair Display",serif;font-size:11px;font-style:italic;text-align:center;color:#8b2446;letter-spacing:.3px}.brand-badge{display:inline-grid;justify-items:center;gap:2px;color:#78002d;font-family:"Playfair Display",serif;font-size:27px}.brand-badge small{font-family:"DM Sans",sans-serif;font-size:9px;color:#8b5b69}
-.hero-redesign{position:relative;isolation:isolate;display:flex;align-items:center;justify-content:space-between;min-height:310px;padding:35px clamp(24px,7vw,105px);overflow:hidden;background:radial-gradient(circle at 82% 35%,#fff 0,transparent 26%),radial-gradient(circle at 8% 95%,#f7b2c7 0,transparent 34%),linear-gradient(110deg,#fff0f4 0%,#ffdce6 52%,#f5b3c6 100%)}.hero-redesign:before,.hero-redesign:after{content:"✿";position:absolute;z-index:-1;color:#e56a91;opacity:.18;font-size:180px}.hero-redesign:before{left:-25px;bottom:-70px}.hero-redesign:after{right:5%;top:-75px;font-size:130px}.hero-copy{position:relative;z-index:2;max-width:48%;color:#65001f}.hero-kicker{font-size:10px;letter-spacing:.22em;font-weight:800;color:#a35e36}.hero-copy h1{font-family:"Playfair Display",serif;font-size:clamp(44px,6vw,76px);line-height:1;margin:8px 0;color:#760027}.hero-tagline{font-family:"Playfair Display",serif;font-size:clamp(20px,2.5vw,30px);font-style:italic;line-height:1.25;color:#7b173c}.hero-products{position:relative;z-index:1;display:flex;align-items:flex-end;justify-content:center;gap:14px;width:44%;height:250px}.hero-bottle,.hero-jar{position:relative;display:flex;align-items:center;justify-content:center;text-align:center;font-size:10px;font-weight:800;letter-spacing:.08em;color:#8b2446;box-shadow:0 15px 24px #71002025,inset 0 0 0 2px #ffffffb0}.hero-bottle{width:82px;height:190px;border-radius:18px 18px 12px 12px;background:linear-gradient(90deg,#f9e8ed,#fff 40%,#eab8c7);border:2px solid #e7b2c2}.hero-bottle:before{content:"";position:absolute;top:-22px;width:28px;height:23px;border-radius:6px 6px 0 0;background:linear-gradient(90deg,#9a6b3e,#f3d39c,#a46d37)}.bottle-cleanser{height:215px;background:linear-gradient(90deg,#e8f5fa,#fff 48%,#cde7f2)}.bottle-serum{background:linear-gradient(90deg,#501329,#24101b 45%,#9c5b71);color:#fff}.hero-jar{width:112px;height:85px;border-radius:14px 14px 25px 25px;background:linear-gradient(90deg,#f3dce3,#fff 45%,#e7bdc9)}.hero-jar:before{content:"";position:absolute;top:-12px;left:-2px;right:-2px;height:14px;border-radius:7px;background:linear-gradient(90deg,#9b6c40,#f7d9a1,#9b6c40)}.hero-assurances{position:absolute;right:18px;top:18px;display:grid;gap:8px;color:#6e1232;font-size:11px}.hero-assurances span{padding:9px 12px;border:1px solid #ffffffa8;border-radius:20px;background:#fff8}.hero-redesign .btn{margin-top:12px}
-@media(max-width:700px){.brand-text{min-width:0}.brand-lotus{font-size:32px}.brand-wordmark{font-size:27px}.brand-wordmark small{font-size:9px}.hero-redesign{min-height:290px;padding:22px 18px;align-items:flex-start}.hero-copy{max-width:62%}.hero-copy h1{font-size:42px}.hero-tagline{font-size:19px}.hero-products{position:absolute;right:6px;bottom:5px;width:45%;height:170px;gap:6px}.hero-bottle{width:49px;height:130px;font-size:7px}.bottle-cleanser{height:150px}.hero-jar{width:66px;height:55px;font-size:7px}.hero-assurances{display:none}.hero-redesign .btn{font-size:10px;padding:10px 12px}}
+
+/* Carrousels produits et offres Rmi-Dist */
+.product-grid.is-carousel{display:flex!important;flex-wrap:nowrap!important;gap:14px;overflow-x:auto;overflow-y:hidden;padding:4px 3px 16px;scroll-snap-type:x mandatory;scroll-behavior:smooth;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;scrollbar-width:thin;scrollbar-color:#d98aa2 #fff0f4}
+.product-grid.is-carousel>.product-card{flex:0 0 clamp(190px,21%,260px);width:clamp(190px,21%,260px);scroll-snap-align:start}
+#weekly-offers.is-carousel>.product-card{flex-basis:clamp(175px,19%,235px);width:clamp(175px,19%,235px)}
+.product-grid.is-carousel>.empty{flex:1 0 100%}
+.product-grid.is-carousel::-webkit-scrollbar{height:7px}.product-grid.is-carousel::-webkit-scrollbar-track{background:#fff0f4;border-radius:99px}.product-grid.is-carousel::-webkit-scrollbar-thumb{background:#d98aa2;border-radius:99px}
+@media(max-width:1000px){.product-grid.is-carousel>.product-card{flex-basis:clamp(180px,31%,235px);width:clamp(180px,31%,235px)}}
+@media(max-width:620px){.product-grid.is-carousel{gap:10px}.product-grid.is-carousel>.product-card{flex-basis:72%;width:72%}#weekly-offers.is-carousel>.product-card{flex-basis:68%;width:68%}}
+@media(prefers-reduced-motion:reduce){.product-grid.is-carousel{scroll-behavior:auto}}
+
+
+/* Bandeau animé des marques du catalogue Rmi-Dist */
+.brand-showcase{padding:22px clamp(18px,4vw,60px) 25px;background:linear-gradient(110deg,#fff8fa,#ffe8ee 48%,#fff8fa);border-top:1px solid #f2c5d0;border-bottom:1px solid #f2c5d0;text-align:center;overflow:hidden}
+.brand-showcase .ornament-heading{margin-bottom:14px}
+.brand-showcase .ornament-heading h2{font-size:clamp(22px,2.2vw,30px);font-style:italic}
+.brand-marquee{width:100%;overflow:hidden;position:relative;mask-image:linear-gradient(90deg,transparent,#000 5%,#000 95%,transparent)}
+.brand-marquee-track{display:flex;width:max-content;gap:15px;animation:rmiBrandTicker 52s linear infinite;will-change:transform}
+.brand-marquee:hover .brand-marquee-track,.brand-marquee:focus-within .brand-marquee-track{animation-play-state:paused}
+.brand-logo-chip{width:166px;min-height:84px;flex:0 0 166px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;border:1px solid #f0c2ce;border-radius:15px;background:linear-gradient(145deg,#fff,#fff7f9);box-shadow:0 3px 10px #7f153012;color:var(--wine-dark);cursor:pointer;transition:transform .2s,border-color .2s,box-shadow .2s}
+.brand-logo-chip:hover{transform:translateY(-3px);border-color:#d77a96;box-shadow:0 7px 16px #7f153020}
+.brand-logo-mark{width:31px;height:31px;display:grid;place-items:center;border:1px solid #c18a43;border-radius:50%;background:linear-gradient(145deg,#fffdf8,#f4e5c7);color:#8e0732;font-family:"Playfair Display",serif;font-size:11px;font-weight:700;letter-spacing:.04em}
+.brand-logo-name{max-width:148px;font-family:"Playfair Display",serif;font-size:13px;font-weight:700;line-height:1.2;white-space:normal}
+.brand-clear{margin-top:13px;border:0;background:transparent;color:var(--wine);font-size:11px;font-weight:700;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+@keyframes rmiBrandTicker{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+@media(max-width:620px){.brand-showcase{padding:18px 10px}.brand-logo-chip{width:140px;flex-basis:140px;min-height:76px}.brand-logo-name{font-size:12px}}
+@media(prefers-reduced-motion:reduce){.brand-marquee-track{animation:none;transform:none}.brand-marquee{overflow-x:auto;mask-image:none}}
+
+
+/* Administration du répertoire des marques */
+.brand-logo-image{display:block;width:54px;height:42px;object-fit:contain;border-radius:6px;background:#fff}
+.brand-admin-logo{display:block;width:54px;height:42px;object-fit:contain;background:#fff;border:1px solid #f0d6df;border-radius:8px;padding:3px}
+.brand-admin-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.brand-admin-actions .btn{width:auto;min-width:150px}
+@media(max-width:620px){.brand-admin-actions .btn{width:100%}}
+
+
+/* Défilement des marques placé immédiatement en haut de la page */
+.brand-showcase{padding:12px clamp(14px,3vw,42px) 14px;border-top:0;border-bottom:1px solid #f2c5d0;background:linear-gradient(110deg,#fff8fa,#ffe8ee 48%,#fff8fa)}
+.brand-showcase .ornament-heading{margin-bottom:8px}
+.brand-showcase .ornament-heading h2{font-size:clamp(16px,1.6vw,21px)}
+.brand-marquee{overflow:hidden;touch-action:pan-y}
+.brand-marquee-track{gap:12px;animation-duration:44s}
+.brand-logo-chip{width:148px;min-height:68px;flex-basis:148px;gap:5px;padding:7px 10px}
+.brand-logo-image{width:78px;height:38px;object-fit:contain;background:transparent}
+.brand-logo-mark{width:27px;height:27px}
+.brand-logo-name{font-size:12px;max-width:130px}
+.brand-clear{margin-top:7px}
+@media(max-width:620px){.brand-showcase{padding:10px 8px 12px}.brand-logo-chip{width:124px;flex-basis:124px;min-height:62px}.brand-logo-image{width:68px;height:34px}.brand-logo-name{font-size:11px}}
+@media(prefers-reduced-motion:reduce){.brand-marquee-track{animation:none;transform:none}.brand-marquee{overflow-x:auto;mask-image:none}}
