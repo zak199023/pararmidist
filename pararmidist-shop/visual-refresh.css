@@ -6,7 +6,7 @@
 .visual-category-card:after{content:"";position:absolute;inset:48% 0 0;background:linear-gradient(0deg,rgba(255,248,250,.98),rgba(255,241,244,.86) 70%,transparent);z-index:0}
 .visual-category-name{max-width:calc(100% - 48px);font-size:clamp(15px,1.35vw,19px);text-shadow:0 1px 0 white}
 .visual-category-card i{box-shadow:0 3px 10px #65001f40}
-.hero.hero-redesign{background-image:linear-gradient(90deg,rgba(255,241,244,.96),rgba(255,241,244,.78) 42%,rgba(101,0,31,.05)),url('/assets/rmi-rist-hero.jpg');background-size:cover;background-position:center}
+.hero.hero-redesign{background-image:radial-gradient(ellipse at 84% 18%,rgba(246,169,189,.38),transparent 32%),radial-gradient(ellipse at 10% 90%,rgba(189,135,64,.12),transparent 36%),linear-gradient(115deg,#fff8fa 0%,#fff1f4 52%,#f9e1e9 100%);background-size:cover;background-position:center;position:relative;overflow:hidden}
 .hero.hero-redesign:before{content:none}
 @media(max-width:600px){.visual-category-card{min-height:140px}.visual-category-name{font-size:14px}}
 
@@ -45,3 +45,8 @@ footer a{color:#ffe5ed}
 .contact-details a,.contact-details>div{border:1px solid #f0d2da;border-radius:16px;background:#fff;box-shadow:0 5px 16px #65001f09}
 .brand-band{border:1px solid #efd0d8;border-radius:24px;background:linear-gradient(115deg,#fff,#fff0f4);box-shadow:0 8px 24px #65001f0c}
 @media(max-width:600px){.modal,.checkout-modal{border-radius:18px}.modal-head,.drawer-head{padding:16px}.contact-details a,.contact-details>div{padding:13px}}
+
+.hero.hero-redesign .hero-content{position:relative;z-index:1}
+.hero.hero-redesign .hero-content h1{color:#65001f;text-shadow:0 1px 0 #fff}
+.hero.hero-redesign .hero-content p{color:#4b071d}
+.hero.hero-redesign .hero-content .btn{box-shadow:0 8px 22px #65001f24}
