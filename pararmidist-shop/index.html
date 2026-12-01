@@ -8,6 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600;700&family=Great+Vibes&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="visual-refresh.css">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
@@ -43,6 +44,21 @@
       <div><b class="trust-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg></b><span>Promotions<br>toute l’année</span></div><div><b class="trust-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4C9 4 4 9 4 16c0 2 1 3 3 3 7 0 12-5 13-15Z"/><path d="M4 21c3-6 7-9 12-12"/></svg></b><span>Produits naturels<br>et de qualité</span></div>
     </section>
 
+
+    <section class="visual-categories section" id="categories-visuelles" aria-label="Nos univers">
+      <div class="ornament-heading"><span></span><h2>Découvrez nos univers</h2><span></span></div>
+      <div class="visual-category-grid">
+        <a class="visual-category-card cosmetics" href="#boutique" data-category="Cosmétiques & Beauté"><span class="visual-category-art" aria-hidden="true">💄</span><span class="visual-category-name">Cosmétiques &amp;<br>Beauté</span><i aria-hidden="true">→</i></a>
+        <a class="visual-category-card dermatology" href="#boutique" data-category="Soins dermatologiques"><span class="visual-category-art" aria-hidden="true">💧</span><span class="visual-category-name">Soins<br>Dermatologiques</span><i aria-hidden="true">→</i></a>
+        <a class="visual-category-card pharmacy" href="#boutique" data-category="Parapharmacie"><span class="visual-category-art" aria-hidden="true">✚</span><span class="visual-category-name">Parapharmacie</span><i aria-hidden="true">→</i></a>
+        <a class="visual-category-card baby" href="#boutique" data-category="Produits Maman & Bébé"><span class="visual-category-art" aria-hidden="true">🤱</span><span class="visual-category-name">Produits Maman<br>&amp; Bébé</span><i aria-hidden="true">→</i></a>
+        <a class="visual-category-card wellness" href="#boutique" data-category="Bien-être"><span class="visual-category-art" aria-hidden="true">🪷</span><span class="visual-category-name">Bien-être</span><i aria-hidden="true">→</i></a>
+        <a class="visual-category-card promotions" href="#boutique" data-category="__promotions__"><span class="visual-category-art" aria-hidden="true">％</span><span class="visual-category-name">Promotions</span><i aria-hidden="true">→</i></a>
+        <a class="visual-category-card hair" href="#boutique" data-category="Soins Capillaires"><span class="visual-category-art" aria-hidden="true">✨</span><span class="visual-category-name">Soins<br>Capillaires</span><i aria-hidden="true">→</i></a>
+        <a class="visual-category-card natural" href="#boutique" data-category="Produits Naturels"><span class="visual-category-art" aria-hidden="true">🌿</span><span class="visual-category-name">Produits Naturels</span><i aria-hidden="true">→</i></a>
+      </div>
+    </section>
+
     <section class="section weekly-offers-section" id="offres-semaine"><div class="ornament-heading"><span></span><h2>Nos offres de la semaine</h2><span></span></div><div class="product-grid" id="weekly-offers"><div class="loading">Chargement des offres…</div></div></section>
     <section class="section shop-section" id="boutique">
       <div class="ornament-heading"><span></span><h2>Nos produits</h2><span></span></div>
@@ -60,5 +76,15 @@
   <div class="checkout-backdrop" id="checkout-backdrop"></div>
   <section class="checkout-modal" id="checkout-modal" aria-label="Finaliser la commande"><div class="modal-head"><div><p class="eyebrow">COMMANDE</p><h3>Vos coordonnées</h3></div><button class="close-btn" id="checkout-close" type="button">×</button></div><form id="checkout-form" onsubmit="return false"><label for="c-name">Nom complet *</label><input id="c-name" required autocomplete="name"><label for="c-phone">Téléphone *</label><input id="c-phone" required type="tel" autocomplete="tel" placeholder="+212…"><label for="c-email">Adresse e-mail (pour la facture)</label><input id="c-email" type="email" autocomplete="email"><label for="c-city">Ville *</label><input id="c-city" required autocomplete="address-level2"><div id="c-zone-wrap" hidden><label for="c-zone">Quartier / zone géographique *</label><select id="c-zone"><option value="">Choisissez votre quartier</option></select><small>Obligatoire pour les commandes à Casablanca. Votre code client sera créé selon cette zone.</small></div><label for="c-address">Adresse de livraison *</label><textarea id="c-address" required autocomplete="street-address"></textarea><label for="c-notes">Notes (facultatif)</label><textarea id="c-notes"></textarea><p class="free-delivery-note">🚚 Livraison gratuite à Casablanca. Pour les autres villes, frais de transport confirmés par notre équipe.</p><div id="checkout-price-summary" class="checkout-price-summary"></div><button class="btn btn-dark full" id="place-order" type="button">Confirmer ma commande</button></form></section>
   <div class="modal-backdrop" id="account-backdrop"></div><section class="modal" id="account-modal"><div class="modal-head"><div><p class="eyebrow">ESPACE CLIENT</p><h3>Mon compte</h3></div><button class="close-btn" id="account-close">×</button></div><div id="account-content"></div></section><div class="modal-backdrop" id="modal-backdrop"></div><section class="modal" id="admin-modal"><div class="modal-head"><div><p class="eyebrow">ESPACE PRIVÉ</p><h3>Administration</h3></div><button class="close-btn" data-modal-close>×</button></div><div id="admin-content"></div></section><div class="toast" id="toast" role="status"></div>
+  <script>
+    document.querySelectorAll('.visual-category-card[data-category]').forEach(card => {
+      card.addEventListener('click', () => {
+        const filter = document.getElementById('category-filter');
+        if (!filter) return;
+        filter.value = card.dataset.category;
+        filter.dispatchEvent(new Event('change', { bubbles: true }));
+      });
+    });
+  </script>
   <script src="app.js"></script>
 </body></html>
