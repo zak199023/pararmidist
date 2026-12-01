@@ -9,3 +9,39 @@
 .hero.hero-redesign{background-image:linear-gradient(90deg,rgba(255,241,244,.96),rgba(255,241,244,.78) 42%,rgba(101,0,31,.05)),url('/assets/rmi-rist-hero.jpg');background-size:cover;background-position:center}
 .hero.hero-redesign:before{content:none}
 @media(max-width:600px){.visual-category-card{min-height:140px}.visual-category-name{font-size:14px}}
+
+
+/* Shared luxury treatment for customer, checkout and administration interfaces */
+:focus-visible{outline:3px solid #e8a4b8;outline-offset:3px}
+button,.btn,.cart-button,.icon-btn{transition:transform .18s ease,box-shadow .18s ease,background .18s ease}
+button:hover,.btn:hover{box-shadow:0 7px 18px #65001f20}
+.modal,.checkout-modal,.drawer{border:1px solid #efd0d8;border-radius:22px;box-shadow:0 24px 80px #35001035;background:linear-gradient(180deg,#fff 0%,#fff9fb 100%)}
+.modal-head,.drawer-head{background:linear-gradient(110deg,#fff1f4,#fff9fb);border-bottom:1px solid #f0d1da;padding:20px 24px}
+.modal-head h3,.drawer-head h3,.checkout-modal h3{font-family:"Playfair Display",serif;color:#65001f;letter-spacing:-.02em}
+.modal .eyebrow,.checkout-modal .eyebrow{color:#a46a55;letter-spacing:.18em;font-weight:700}
+.close-btn{border:1px solid #efd0d8;border-radius:50%;background:#fff;color:#65001f;width:36px;height:36px;font-size:22px}
+.modal input,.modal select,.modal textarea,.checkout-modal input,.checkout-modal select,.checkout-modal textarea,.shop-filters select{border:1px solid #e8c5cf;border-radius:12px;background:#fff;color:#4b071d;min-height:44px}
+.modal input:focus,.modal select:focus,.modal textarea:focus,.checkout-modal input:focus,.checkout-modal select:focus,.checkout-modal textarea:focus{border-color:#920832;box-shadow:0 0 0 3px #f6a9bd55;outline:0}
+.modal label,.checkout-modal label{color:#65001f;font-weight:600}
+.modal .btn,.checkout-modal .btn,.drawer .btn{border-radius:999px;background:linear-gradient(105deg,#65001f,#920832);color:#fff}
+.drawer-head{border-radius:22px 22px 0 0}
+.cart-foot{background:#fff5f7;border-top:1px solid #f0d1da}
+.cart-total b{color:#920832;font-family:"Playfair Display",serif;font-size:22px}
+.product-card .product-image,.product-card img{background:linear-gradient(135deg,#fff8fa,#fce7ed)}
+.product-card .product-actions button{border-radius:999px}
+#admin-content{color:#4b071d}
+#admin-content h1,#admin-content h2,#admin-content h3{font-family:"Playfair Display",serif;color:#65001f}
+#admin-content button,#admin-content .btn{border-radius:10px}
+#admin-content input,#admin-content select,#admin-content textarea{border:1px solid #e8c5cf;border-radius:10px;background:#fff}
+#admin-content table{border-collapse:separate;border-spacing:0;overflow:hidden;border:1px solid #efd0d8;border-radius:12px;background:#fff}
+#admin-content th{background:#fff0f4;color:#65001f;font-weight:700}
+#admin-content td,#admin-content th{padding:11px 12px;border-bottom:1px solid #f4e1e6}
+#admin-content tr:last-child td{border-bottom:0}
+.toast{border-radius:14px;background:#65001f;box-shadow:0 10px 30px #65001f35}
+footer{background:linear-gradient(110deg,#4b071d,#65001f 55%,#920832);color:#fff}
+footer a{color:#ffe5ed}
+.footer-bottom{border-color:#ffffff30}
+.contact-section{background:linear-gradient(135deg,#fff8fa,#fff0f4);border-top:1px solid #f1d1da}
+.contact-details a,.contact-details>div{border:1px solid #f0d2da;border-radius:16px;background:#fff;box-shadow:0 5px 16px #65001f09}
+.brand-band{border:1px solid #efd0d8;border-radius:24px;background:linear-gradient(115deg,#fff,#fff0f4);box-shadow:0 8px 24px #65001f0c}
+@media(max-width:600px){.modal,.checkout-modal{border-radius:18px}.modal-head,.drawer-head{padding:16px}.contact-details a,.contact-details>div{padding:13px}}
