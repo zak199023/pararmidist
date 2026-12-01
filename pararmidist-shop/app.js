@@ -88,14 +88,31 @@ function renderWeeklyOffers(){
  setupAutoCarousel(host);
 }
 function setupAutoCarousel(host){
- if(!host||host.dataset.carouselReady==="true")return;
- host.dataset.carouselReady="true";
+ if(!host)return;
  host.classList.add("is-carousel");
+ if(host.dataset.carouselReady==="true")return;
+ host.dataset.carouselReady="true";
  let timer=null;
- const step=()=>{const first=host.querySelector(".product-card");if(!first||host.scrollWidth<=host.clientWidth+8)return;const distance=first.getBoundingClientRect().width+parseFloat(getComputedStyle(host).columnGap||getComputedStyle(host).gap||0);const atEnd=host.scrollLeft+host.clientWidth>=host.scrollWidth-8;host.scrollTo({left:atEnd?0:host.scrollLeft+distance,behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"})};
- const start=()=>{if(!timer&&!window.matchMedia("(prefers-reduced-motion: reduce)").matches)timer=window.setInterval(step,3600)};
+ const step=()=>{
+  const first=host.querySelector(".product-card");
+  if(!first||host.scrollWidth<=host.clientWidth+8)return;
+  const styles=getComputedStyle(host);
+  const gap=parseFloat(styles.columnGap||styles.gap||0)||0;
+  const distance=first.getBoundingClientRect().width+gap;
+  const maxScroll=host.scrollWidth-host.clientWidth;
+  const next=host.scrollLeft+distance;
+  host.scrollTo({left:next>=maxScroll-8?0:next,behavior:"smooth"});
+ };
+ const start=()=>{if(!timer&&!window.matchMedia("(prefers-reduced-motion: reduce)").matches)timer=window.setInterval(step,2800)};
  const stop=()=>{if(timer){window.clearInterval(timer);timer=null}};
- host.addEventListener("mouseenter",stop);host.addEventListener("mouseleave",start);host.addEventListener("focusin",stop);host.addEventListener("focusout",start);host.addEventListener("touchstart",stop,{passive:true});host.addEventListener("touchend",()=>window.setTimeout(start,1800),{passive:true});document.addEventListener("visibilitychange",()=>document.hidden?stop():start());start();
+ host.addEventListener("mouseenter",stop);
+ host.addEventListener("mouseleave",start);
+ host.addEventListener("focusin",stop);
+ host.addEventListener("focusout",start);
+ host.addEventListener("touchstart",stop,{passive:true});
+ host.addEventListener("touchend",()=>window.setTimeout(start,1600),{passive:true});
+ document.addEventListener("visibilitychange",()=>document.hidden?stop():start());
+ start();
 }
 
 async function loadBrands(){
