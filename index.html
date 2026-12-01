@@ -21,7 +21,13 @@
     <a class="active" href="#">⌂ &nbsp;Accueil</a><a href="#boutique">Cosmétiques & Beauté</a><a href="#boutique">Soins dermatologiques</a><a href="#boutique">Parapharmacie</a><a href="#boutique">Maman & Bébé</a><a href="#boutique">Bien-être</a><a href="#boutique">Soins capillaires</a><a href="#boutique">Produits naturels</a><a href="#boutique" data-nav-promotions>♥ &nbsp;Promotions</a><a href="#contact">✉ &nbsp;Contact</a>
   </nav>
   <main>
-    <section class="section ads-section" id="advertisements" hidden aria-label="Annonces et actualités"></section>
+    
+    <section class="brand-showcase" id="marques" aria-label="Marques disponibles">
+      <div class="ornament-heading"><span></span><h2>Les marques disponibles</h2><span></span></div>
+      <div class="brand-marquee" id="brand-track" aria-label="Défilement des marques"><div class="loading">Chargement des marques…</div></div>
+      <button class="brand-clear" type="button" data-brand-clear>Voir toutes les marques</button>
+    </section>
+<section class="section ads-section" id="advertisements" hidden aria-label="Annonces et actualités"></section>
     <section class="home-promo-panels" aria-label="Les actualités Rmi-Dist">
       <article class="home-promo-panel"><div><h3>Nos Offres Spéciales</h3><p>Découvrez les sélections et avantages du moment</p><a href="#offres-semaine">J’en profite →</a></div><span class="promo-symbol" aria-hidden="true">🎁</span></article>
       <article class="home-promo-panel news"><div><h3>Prochaines Annonces</h3><p>Restez connectés pour découvrir nos nouveautés</p><a href="mailto:rmi-dist@gmail.com?subject=Actualit%C3%A9s%20Rmi-Dist">Nous contacter →</a></div><span class="promo-symbol" aria-hidden="true">📣</span></article>
@@ -38,11 +44,6 @@
     </section>
 
     <section class="section weekly-offers-section" id="offres-semaine"><div class="ornament-heading"><span></span><h2>Nos offres de la semaine</h2><span></span></div><div class="product-grid" id="weekly-offers"><div class="loading">Chargement des offres…</div></div></section>
-    <section class="brand-showcase" id="marques" aria-label="Marques disponibles">
-      <div class="ornament-heading"><span></span><h2>Les marques disponibles</h2><span></span></div>
-      <div class="brand-marquee" id="brand-track" aria-label="Défilement des marques"><div class="loading">Chargement des marques…</div></div>
-      <button class="brand-clear" type="button" data-brand-clear>Voir toutes les marques</button>
-    </section>
     <section class="section shop-section" id="boutique">
       <div class="ornament-heading"><span></span><h2>Nos produits</h2><span></span></div>
       <div class="shop-tools"><span class="muted" id="product-total">Notre sélection</span><div class="shop-filters"><select id="category-filter"><option value="">Toutes les catégories</option><option>Cosmétiques & Beauté</option><option>Soins dermatologiques</option><option>Parapharmacie</option><option value="Produits Maman & Bébé">Produits Maman & Bébé</option><option>Bien-être</option><option value="Soins Capillaires">Soins capillaires</option><option value="Produits Naturels">Produits naturels</option><option value="__promotions__">Promotions</option></select><select id="subcategory-filter" disabled aria-label="Filtrer par sous-catégorie"><option value="">Choisissez d’abord une catégorie</option></select><select id="sort"><option value="featured">À découvrir</option><option value="price-asc">Prix croissant</option><option value="price-desc">Prix décroissant</option><option value="name">Nom A–Z</option></select></div></div>
