@@ -4,6 +4,7 @@ const money = n => new Intl.NumberFormat("fr-MA",{style:"currency",currency:"MAD
 const $ = s => document.querySelector(s);
 function readSavedCart(){try{const value=JSON.parse(localStorage.getItem("prd-cart")||"[]");return Array.isArray(value)?value.filter(x=>x&&typeof x.id==="string"&&Number.isInteger(Number(x.qty))&&Number(x.qty)>0).map(x=>({id:x.id,qty:Number(x.qty)})):[]}catch{return[]}}
 let db = null, products = [], cart = readSavedCart(), isAdmin = false, selectedBrand = "";
+let publicCategories = [], publicSubcategories = [];
 let brandCatalog = [], adminBrands = [];
 let checkoutShippingRates = [], checkoutShippingRatesLoaded = false;
 let promoConfig = {active:false, discount_rate:0, starts_at:null, ends_at:null};
@@ -40,6 +41,10 @@ async function loadPromoConfig(){
 }
 async function loadProducts(){
  if(db){
+  const [categoryResult,subcategoryResult]=await Promise.all([db.from("categories").select("id,name").order("name",{ascending:true}),db.from("subcategories").select("id,name,category_id").order("name",{ascending:true})]);
+  if(!categoryResult.error)publicCategories=categoryResult.data||[];else console.warn("Catégories publiques indisponibles :",categoryResult.error.message);
+  if(!subcategoryResult.error)publicSubcategories=subcategoryResult.data||[];else console.warn("Sous-catégories publiques indisponibles :",subcategoryResult.error.message);
+  updateSubcategoryFilter(true);
   const all=[];let start=0,batch=1000,failed=null;
   while(true){const {data,error}=await db.from("products").select("*").eq("published",true).order("is_featured",{ascending:false}).order("featured_sort",{ascending:true}).order("created_at",{ascending:false}).range(start,start+batch-1);if(error){failed=error;break}all.push(...(data||[]));if(!data||data.length<batch)break;start+=batch}
   if(failed){console.error(failed);toast("Impossible de charger le catalogue.");products=[]}else {
@@ -78,7 +83,7 @@ function isVerifiedLacdpProduct(p){
 function renderWeeklyOffers(){
  const host=$("#weekly-offers");if(!host)return;
  const offers=products.filter(p=>p.is_featured===true&&p.published!==false&&Number(p.stock||0)>0&&isVerifiedLacdpProduct(p)).sort((a,b)=>Number(a.featured_sort||0)-Number(b.featured_sort||0));
- host.innerHTML=offers.length?offers.map(p=>{const pi=priceInfo(p);return '<article class="product-card is-featured"><div class="product-image">'+(p.image_url?'<img src="'+esc(p.image_url)+'" alt="'+esc(p.name)+'" loading="lazy">':'<div class="product-placeholder">✿</div>')+'<span class="featured-tag">Offre de la semaine</span></div><div class="product-info"><div class="product-brand">'+esc(p.brand||"Rmi-Dist")+'</div><div class="product-name">'+esc(p.name)+'</div><div class="product-meta">'+esc(p.category||"")+(productPackLabel(p)?' · '+esc(productPackLabel(p)):'')+'</div><button class="product-detail-link" type="button" data-product-detail="'+esc(p.id)+'">Voir la description</button><div class="product-buy"><div class="price">'+money(pi.base)+((pi.hasProductPromo&&pi.compareAt>pi.base||pi.hasReferenceDiscount)?' <span class="old-price">'+money(pi.compareAt)+'</span>':'')+'</div><button class="mini-btn" data-add="'+esc(p.id)+'"'+(Number(p.stock||0)<=0?' disabled':'')+'>'+(Number(p.stock||0)<=0?'Indisponible':'Ajouter +')+'</button></div></div></article>'}).join(''):'<div class="empty">Nos prochaines offres seront bientôt disponibles.</div>';
+ host.innerHTML=offers.length?offers.map(p=>{const pi=priceInfo(p);return '<article class="product-card is-featured"><div class="product-image">'+(p.image_url?'<img src="'+esc(p.image_url)+'" alt="'+esc(p.name)+'" loading="lazy">':'<div class="product-placeholder">✿</div>')+'<span class="featured-tag">Offre de la semaine</span></div><div class="product-info"><div class="product-brand">'+esc(p.brand||"Rmi-Dist")+'</div><div class="product-name">'+esc(p.name)+'</div><div class="product-meta">'+esc(productTaxonomyLabel(p))+(productPackLabel(p)?' · '+esc(productPackLabel(p)):'')+'</div><button class="product-detail-link" type="button" data-product-detail="'+esc(p.id)+'">Voir la description</button><div class="product-buy"><div class="price">'+money(pi.base)+((pi.hasProductPromo&&pi.compareAt>pi.base||pi.hasReferenceDiscount)?' <span class="old-price">'+money(pi.compareAt)+'</span>':'')+'</div><button class="mini-btn" data-add="'+esc(p.id)+'"'+(Number(p.stock||0)<=0?' disabled':'')+'>'+(Number(p.stock||0)<=0?'Indisponible':'Ajouter +')+'</button></div></div></article>'}).join(''):'<div class="empty">Nos prochaines offres seront bientôt disponibles.</div>';
  host.hidden=false;
  setupAutoCarousel(host);
 }
@@ -129,7 +134,26 @@ function renderBrands(){
 function normalizeCategoryToken(value){
  return String(value||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
 }
+function productTaxonomyLabel(product){
+ const cats=publicCategories.length?publicCategories:adminCategories,subs=publicSubcategories.length?publicSubcategories:adminSubcategories;
+ const main=cats.find(c=>String(c.id)===String(product?.category_id));
+ const sub=subs.find(s=>String(s.id)===String(product?.subcategory_id));
+ return [main?.name,sub?.name].filter(Boolean).join(" · ")||String(product?.category||"");
+}
+function updateSubcategoryFilter(reset=true){
+ const select=$("#subcategory-filter"),categorySelect=$("#category-filter");if(!select||!categorySelect)return;
+ const category=publicCategories.find(c=>normalizeCategoryToken(c.name)===normalizeCategoryToken(categorySelect.value));
+ if(!category||categorySelect.value==="__promotions__"){select.innerHTML='<option value="">Choisissez d’abord une catégorie</option>';select.disabled=true;return;}
+ const previous=reset?"":select.value;
+ const rows=publicSubcategories.filter(s=>String(s.category_id)===String(category.id));
+ select.innerHTML='<option value="">Toutes les sous-catégories</option>'+rows.map(s=>'<option value="'+esc(s.id)+'">'+esc(s.name)+'</option>').join("");
+ select.disabled=!rows.length;
+ if(rows.some(s=>String(s.id)===String(previous)))select.value=previous;
+}
+function productBelongsToSubcategory(product,selectedSubcategory){return !selectedSubcategory||String(product?.subcategory_id||"")===String(selectedSubcategory)}
 function productBelongsToCategory(product,selectedCategory){
+ const linked=publicCategories.find(c=>normalizeCategoryToken(c.name)===normalizeCategoryToken(selectedCategory));
+ if(linked&&product?.category_id)return String(product.category_id)===String(linked.id);
  const categoryTokens=String(product?.category||"").split(/[|/]/).map(normalizeCategoryToken).filter(Boolean);
  const groups={
   "cosmetiques beaute":["maquillage","rouge a levres","maquillage visage","maquillage pour les yeux","mascaras","sourcils","parfums","parfumerie","soins du visage","soins du corps","soin mains","soins mains","cremes solaires corps apres soleil"],
@@ -148,14 +172,14 @@ function productBelongsToCategory(product,selectedCategory){
  return categoryTokens.some(token=>aliases.some(alias=>token===normalizeCategoryToken(alias)||token.includes(normalizeCategoryToken(alias))));
 }
 function renderProducts(){
- const q=$("#search").value.toLowerCase(),cat=$("#category-filter").value,sort=$("#sort").value;
- let list=products.filter(p=>{const matchesQuery=!q||[p.name,p.brand,p.category,p.sku].join(" ").toLowerCase().includes(q);const matchesCategory=!cat||(cat==="__promotions__"?(isVerifiedLacdpProduct(p)&&(Number(p.promo_price)>0||(!p.promo_price&&promoIsActive()))):productBelongsToCategory(p,cat));const matchesBrand=!selectedBrand||String(p.brand||"").toLocaleLowerCase("fr")===selectedBrand;return matchesQuery&&matchesCategory&&matchesBrand});
+ const q=$("#search").value.toLowerCase(),cat=$("#category-filter").value,subcat=$("#subcategory-filter")?.value||"",sort=$("#sort").value;
+ let list=products.filter(p=>{const matchesQuery=!q||[p.name,p.brand,p.category,p.sku].join(" ").toLowerCase().includes(q);const matchesCategory=!cat||(cat==="__promotions__"?(isVerifiedLacdpProduct(p)&&(Number(p.promo_price)>0||(!p.promo_price&&promoIsActive()))):productBelongsToCategory(p,cat));const matchesSubcategory=productBelongsToSubcategory(p,subcat);const matchesBrand=!selectedBrand||String(p.brand||"").toLocaleLowerCase("fr")===selectedBrand;return matchesQuery&&matchesCategory&&matchesSubcategory&&matchesBrand});
  if(sort==="price-asc")list.sort((a,b)=>Number(b.is_featured===true)-Number(a.is_featured===true)||priceInfo(a).final-priceInfo(b).final);
  if(sort==="price-desc")list.sort((a,b)=>Number(b.is_featured===true)-Number(a.is_featured===true)||priceInfo(b).final-priceInfo(a).final);
  if(sort==="name")list.sort((a,b)=>Number(b.is_featured===true)-Number(a.is_featured===true)||a.name.localeCompare(b.name,"fr"));
  $("#product-total").textContent=`${list.length} produit(s)`;
  renderWeeklyOffers();
- $("#products").innerHTML=list.length?list.map(p=>{const pi=priceInfo(p);return `<article class="product-card ${p.is_featured?"is-featured":""}"><div class="product-image">${p.image_url?`<img src="${esc(p.image_url)}" alt="${esc(p.name)}" loading="lazy">`:`<div class="product-placeholder">✿</div>`}${p.is_featured?`<span class="featured-tag">Offre de la semaine</span>`:""}${Number(p.stock||0)<=0?`<span class="stock-tag stock-out">Rupture de stock</span>`:Number(p.stock)<=5?`<span class="stock-tag stock-low">Stock faible</span>`:""}</div><div class="product-info"><div class="product-brand">${esc(p.brand||"Rmi-Dist")}</div><div class="product-name">${esc(p.name)}</div><div class="product-meta">${esc(p.category||"")}</div>${productPackLabel(p)?`<div class="product-pack-label">${esc(productPackLabel(p))}</div>`:""}<button class="product-detail-link" type="button" data-product-detail="${esc(p.id)}">Voir la description</button><div class="product-buy"><div class="price">${money(pi.base)} ${(pi.hasProductPromo&&pi.compareAt>pi.base||pi.hasReferenceDiscount)?`<span class="price-discount-note">−${Math.round((1-pi.base/pi.compareAt)*100)}%</span>`:pi.rate?`<span class="price-discount-note">−${pi.rate}% au panier</span>`:""} ${(pi.hasProductPromo&&pi.compareAt>pi.base||pi.hasReferenceDiscount)?`<span class="old-price">${money(pi.compareAt)}</span>`:""}</div><button class="mini-btn" data-add="${esc(p.id)}" ${Number(p.stock||0)<=0?"disabled":""}>${Number(p.stock||0)<=0?"Indisponible":"Ajouter +"}</button></div></div></article>`}).join(''):'<div class="empty">Aucun produit trouvé. Contactez-nous pour un conseil personnalisé.</div>';
+ $("#products").innerHTML=list.length?list.map(p=>{const pi=priceInfo(p);return `<article class="product-card ${p.is_featured?"is-featured":""}"><div class="product-image">${p.image_url?`<img src="${esc(p.image_url)}" alt="${esc(p.name)}" loading="lazy">`:`<div class="product-placeholder">✿</div>`}${p.is_featured?`<span class="featured-tag">Offre de la semaine</span>`:""}${Number(p.stock||0)<=0?`<span class="stock-tag stock-out">Rupture de stock</span>`:Number(p.stock)<=5?`<span class="stock-tag stock-low">Stock faible</span>`:""}</div><div class="product-info"><div class="product-brand">${esc(p.brand||"Rmi-Dist")}</div><div class="product-name">${esc(p.name)}</div><div class="product-meta">${esc(productTaxonomyLabel(p))}</div>${productPackLabel(p)?`<div class="product-pack-label">${esc(productPackLabel(p))}</div>`:""}<button class="product-detail-link" type="button" data-product-detail="${esc(p.id)}">Voir la description</button><div class="product-buy"><div class="price">${money(pi.base)} ${(pi.hasProductPromo&&pi.compareAt>pi.base||pi.hasReferenceDiscount)?`<span class="price-discount-note">−${Math.round((1-pi.base/pi.compareAt)*100)}%</span>`:pi.rate?`<span class="price-discount-note">−${pi.rate}% au panier</span>`:""} ${(pi.hasProductPromo&&pi.compareAt>pi.base||pi.hasReferenceDiscount)?`<span class="old-price">${money(pi.compareAt)}</span>`:""}</div><button class="mini-btn" data-add="${esc(p.id)}" ${Number(p.stock||0)<=0?"disabled":""}>${Number(p.stock||0)<=0?"Indisponible":"Ajouter +"}</button></div></div></article>`}).join(''):'<div class="empty">Aucun produit trouvé. Contactez-nous pour un conseil personnalisé.</div>';
  setupAutoCarousel($("#products"));
 }
 
@@ -170,7 +194,7 @@ function showProductDetails(id){
  const pi=priceInfo(p),pack=productPackLabel(p),desc=String(p.description||"").trim();
  const modal=document.createElement("section");modal.id="product-detail-modal";modal.className="product-detail-modal";
  modal.setAttribute("role","dialog");modal.setAttribute("aria-modal","true");modal.setAttribute("aria-labelledby","product-detail-title");
- modal.innerHTML="<div class='product-detail-card'><button type='button' class='close-btn product-detail-close' aria-label='Fermer'>×</button><div class='product-detail-image'>"+(p.image_url?"<img src='"+esc(p.image_url)+"' alt='"+esc(p.name)+"'>":"<div class='product-placeholder'>✿</div>")+"</div><div class='product-detail-content'><p class='product-brand'>"+esc(p.brand||"Rmi-Dist")+"</p><h2 id='product-detail-title'>"+esc(p.name)+"</h2>"+(pack?"<p class='product-detail-pack'><span>Format / quantité</span><strong>"+esc(pack)+"</strong></p>":"")+"<div class='product-detail-description'><h3>Description</h3><p>"+(desc?esc(desc):"La description détaillée de ce produit n’est pas encore renseignée. Contactez notre équipe pour plus d’informations.")+"</p></div><p class='product-detail-price'>"+money(pi.final)+((pi.hasProductPromo&&pi.compareAt>pi.base||pi.hasReferenceDiscount)?" <del>"+money(pi.compareAt)+"</del>":"")+"</p><p class='product-detail-stock'>"+(Number(p.stock||0)>0?"Disponible":"Rupture de stock")+"</p><button type='button' class='btn btn-dark full' data-detail-add='"+esc(p.id)+"' "+(Number(p.stock||0)<=0?"disabled":"")+">"+(Number(p.stock||0)>0?"Ajouter au panier":"Indisponible")+"</button></div></div>";
+ modal.innerHTML="<div class='product-detail-card'><button type='button' class='close-btn product-detail-close' aria-label='Fermer'>×</button><div class='product-detail-image'>"+(p.image_url?"<img src='"+esc(p.image_url)+"' alt='"+esc(p.name)+"'>":"<div class='product-placeholder'>✿</div>")+"</div><div class='product-detail-content'><p class='product-brand'>"+esc(p.brand||"Rmi-Dist")+"</p><h2 id='product-detail-title'>"+esc(p.name)+"</h2><p class='product-detail-category'>"+esc(productTaxonomyLabel(p))+"</p>"+(pack?"<p class='product-detail-pack'><span>Format / quantité</span><strong>"+esc(pack)+"</strong></p>":"")+"<div class='product-detail-description'><h3>Description</h3><p>"+(desc?esc(desc):"La description détaillée de ce produit n’est pas encore renseignée. Contactez notre équipe pour plus d’informations.")+"</p></div><p class='product-detail-price'>"+money(pi.final)+((pi.hasProductPromo&&pi.compareAt>pi.base||pi.hasReferenceDiscount)?" <del>"+money(pi.compareAt)+"</del>":"")+"</p><p class='product-detail-stock'>"+(Number(p.stock||0)>0?"Disponible":"Rupture de stock")+"</p><button type='button' class='btn btn-dark full' data-detail-add='"+esc(p.id)+"' "+(Number(p.stock||0)<=0?"disabled":"")+">"+(Number(p.stock||0)>0?"Ajouter au panier":"Indisponible")+"</button></div></div>";
  document.body.appendChild(modal);
  const close=()=>modal.remove();modal.querySelector(".product-detail-close").onclick=close;
  modal.addEventListener("click",e=>{if(e.target===modal)close()});
@@ -561,7 +585,7 @@ document.addEventListener("click",async e=>{
  const clearBrand=e.target.closest("[data-brand-clear]");if(clearBrand){selectedBrand="";renderProducts();$("#boutique").scrollIntoView({behavior:"smooth"});return}
  const cat=e.target.closest("[data-category]");if(cat){$("#category-filter").value=cat.dataset.category;renderProducts();$("#boutique").scrollIntoView()}
 });
-$("#search").addEventListener("input",renderProducts);$("#category-filter").addEventListener("change",renderProducts);$("#sort").addEventListener("change",renderProducts);
+$("#search").addEventListener("input",renderProducts);$("#category-filter").addEventListener("change",()=>{updateSubcategoryFilter(true);renderProducts()});$("#subcategory-filter").addEventListener("change",renderProducts);$("#sort").addEventListener("change",renderProducts);
 $("#cart-open").onclick=()=>drawer(true);$("#account-open").onclick=async()=>{await refreshAuth();$("#account-modal").classList.add("open");$("#account-backdrop").classList.add("open");accountPanel()};$("#account-backdrop").onclick=()=>{$("#account-modal").classList.remove("open");$("#account-backdrop").classList.remove("open")};$("#account-close").onclick=()=>{$("#account-modal").classList.remove("open");$("#account-backdrop").classList.remove("open")};$("#drawer-backdrop").onclick=()=>drawer(false);document.querySelectorAll("[data-close]").forEach(x=>x.onclick=()=>drawer(false));
 $("#checkout").onclick=startWebsiteOrder;$("#c-city").addEventListener("input",updateCheckoutPriceSummary);$("#admin-open").onclick=()=>{modal(true);adminLogin()};$("#modal-backdrop").onclick=()=>modal(false);document.querySelectorAll("[data-modal-close]").forEach(x=>x.onclick=()=>modal(false));
 $("#menu-toggle").onclick=()=>$("#main-nav").classList.toggle("show");document.querySelectorAll("#main-nav a").forEach(a=>a.onclick=()=>$("#main-nav").classList.remove("show"));
