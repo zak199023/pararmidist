@@ -241,3 +241,17 @@ footer{background:#720021;color:#fff;padding:28px clamp(20px,7vw,110px) 16px}
 
 .order-success-confirmed{display:block;width:100%;margin:14px 0 10px;padding:13px 16px;border:0;border-radius:12px;background:#168c48;color:#fff;font:700 14px "DM Sans",sans-serif;box-shadow:0 5px 14px #168c4830;cursor:default;opacity:1}
 .order-success-confirmed:disabled{background:#168c48;color:#fff;opacity:1}
+
+
+/* Sélecteur de langue et choix du paiement */
+.language-switch{display:flex;align-items:center;gap:3px;padding:3px;border:1px solid #efd0da;border-radius:999px;background:#fff7f9}
+.language-switch button{border:0;border-radius:999px;padding:6px 9px;background:transparent;color:#78052c;font:700 10px "DM Sans",sans-serif;cursor:pointer}
+.language-switch button[aria-pressed="true"]{background:#8e0732;color:#fff}
+.payment-choice{display:grid;gap:10px;margin:14px 0;padding:13px;border:1px solid #efd3dc;border-radius:12px;background:#fffafd}
+.payment-choice legend{padding:0 5px;color:#79002d;font-weight:700;font-size:12px}
+.payment-choice label{display:flex;align-items:flex-start;gap:9px;color:#6e3448;font-size:12px;line-height:1.5}
+.payment-choice input{accent-color:#8e0732;margin-top:3px}
+.payment-choice small{display:block;color:#96717e;font-size:10px}
+html[dir="rtl"] body{text-align:right}
+html[dir="rtl"] .site-header,html[dir="rtl"] .main-nav,html[dir="rtl"] .header-actions{direction:rtl}
+@media(max-width:700px){.language-switch button{padding:5px 7px}.header-actions{gap:6px}}
