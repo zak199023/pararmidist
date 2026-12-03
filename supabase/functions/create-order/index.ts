@@ -122,8 +122,9 @@ Deno.serve(async (req) => {
     const campaignActive = !!campaign?.active &&
       (!campaign.starts_at || now >= new Date(campaign.starts_at).getTime()) &&
       (!campaign.ends_at || now <= new Date(campaign.ends_at).getTime());
-    const campaignRate = campaignActive
-      ? Math.max(0, Math.min(90, Number(campaign.discount_rate || 0)))
+    const rawCampaignRate = campaignActive ? Number(campaign.discount_rate || 0) : 0;
+    const campaignRate = Number.isFinite(rawCampaignRate)
+      ? Math.max(0, Math.min(90, rawCampaignRate))
       : 0;
 
     let subtotalBeforeDiscount = 0;
@@ -135,6 +136,9 @@ Deno.serve(async (req) => {
       const quantity = quantities.get(product.id)!;
       if (!product.published) return json({ error: `Produit indisponible : ${product.name}` }, 400);
 
+      if (product.price === null || product.price === undefined || !Number.isFinite(Number(product.price)) || Number(product.price) < 0) {
+        return json({ error: `Prix non défini pour le produit : ${product.name}` }, 400);
+      }
       const normalPrice = Number(product.price);
       const hasProductPromotion = product.promo_price !== null &&
         product.promo_price !== undefined &&
@@ -178,6 +182,9 @@ Deno.serve(async (req) => {
     const shippingRate = normalizedCity === "casablanca"
       ? 0
       : Number(rates?.find((rate) => normalizeCity(rate.city) === normalizedCity)?.shipping_fee ?? 50);
+    if (!Number.isFinite(shippingRate) || shippingRate < 0) {
+      return json({ error: "Les frais de livraison de cette ville sont momentanément indisponibles." }, 400);
+    }
     const subtotal = round2(Math.max(0, subtotalBeforeDiscount - discountAmount));
     const total = round2(subtotal + shippingRate);
     const orderNumber = `PRD-${new Date().toISOString().replace(/[-:TZ.]/g, "").slice(0, 14)}-${crypto.randomUUID().slice(0, 6).toUpperCase()}`;
