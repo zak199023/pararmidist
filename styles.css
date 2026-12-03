@@ -311,3 +311,9 @@ html[dir="rtl"] .site-header,html[dir="rtl"] .main-nav,html[dir="rtl"] .header-a
   .brand-marquee,.brand-marquee-wrap,.brand-logo-track,.brand-logos,
   .brands-marquee,.brands-strip,.logo-marquee,.brand-carousel{animation:none!important}
 }
+
+
+/* Case d’acceptation obligatoire avant commande */
+.terms-acceptance{display:flex;align-items:flex-start;gap:10px;margin:14px 0;padding:12px;border:1px solid #efd3dc;border-radius:10px;background:#fff7f9;color:#6e3448;font-size:12px;line-height:1.55}
+.terms-acceptance input{flex:0 0 auto;width:16px;height:16px;margin-top:2px;accent-color:#8e0732}
+.terms-acceptance span{display:block}
