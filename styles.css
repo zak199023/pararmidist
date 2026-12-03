@@ -255,3 +255,59 @@ footer{background:#720021;color:#fff;padding:28px clamp(20px,7vw,110px) 16px}
 html[dir="rtl"] body{text-align:right}
 html[dir="rtl"] .site-header,html[dir="rtl"] .main-nav,html[dir="rtl"] .header-actions{direction:rtl}
 @media(max-width:700px){.language-switch button{padding:5px 7px}.header-actions{gap:6px}}
+
+
+/* Rmi-Dist — vague rose et champagne doré, visible et progressive */
+:root{
+  --gold:#d9a64f;
+  --gold-light:#ffe7a8;
+}
+@keyframes rmiGoldWave{
+  0%{background-position:0% 50%,100% 50%,50% 50%}
+  50%{background-position:100% 50%,0% 50%,50% 50%}
+  100%{background-position:0% 50%,100% 50%,50% 50%}
+}
+@keyframes rmiGoldShimmer{
+  0%,100%{opacity:.48;transform:translateX(-7%) skewX(-9deg)}
+  50%{opacity:.82;transform:translateX(7%) skewX(-9deg)}
+}
+/* Le rose reste la base ; des rubans champagne traversent la bannière en vague. */
+.hero-redesign{
+  isolation:isolate;
+  background:
+    radial-gradient(ellipse 44% 75% at 78% 28%,rgba(255,225,153,.78) 0%,rgba(246,198,111,.38) 35%,transparent 76%),
+    radial-gradient(ellipse 58% 62% at 18% 100%,rgba(255,220,164,.76) 0%,rgba(242,190,113,.34) 43%,transparent 78%),
+    linear-gradient(112deg,#fff0f4 0%,#ffdce6 38%,#f5c4b9 61%,#f6d99e 78%,#f7b8ca 100%);
+  background-size:180% 180%,190% 190%,220% 220%;
+  animation:rmiGoldWave 22s ease-in-out infinite;
+}
+.hero-redesign:after{
+  content:"";
+  position:absolute;
+  z-index:0;
+  pointer-events:none;
+  left:-12%;
+  right:-12%;
+  top:48%;
+  height:48%;
+  border-radius:48% 52% 0 0 / 30% 38% 0 0;
+  background:linear-gradient(178deg,transparent 0%,rgba(255,239,190,.08) 16%,rgba(238,190,103,.34) 38%,rgba(255,232,174,.62) 53%,rgba(214,157,75,.2) 68%,transparent 100%);
+  filter:blur(17px);
+  animation:rmiGoldShimmer 14s ease-in-out infinite;
+}
+.hero-redesign .hero-copy,.hero-redesign .hero-products,.hero-redesign .hero-assurances{z-index:2}
+/* La vague se prolonge sous le carrousel des marques sans toucher aux logos. */
+.brand-band,
+.brand-marquee,.brand-marquee-wrap,.brand-logo-track,.brand-logos,
+.brands-marquee,.brands-strip,.logo-marquee,.brand-carousel{
+  background-image:
+    radial-gradient(ellipse at 82% 0%,rgba(255,222,147,.68),transparent 54%),
+    linear-gradient(105deg,#fff0f4 0%,#fbd8df 38%,#f4d49c 68%,#ffe7b3 82%,#f9c5d1 100%) !important;
+  background-size:190% 190%,220% 220%;
+  animation:rmiGoldWave 26s ease-in-out infinite;
+}
+@media(prefers-reduced-motion:reduce){
+  .hero-redesign,.hero-redesign:after,.brand-band,
+  .brand-marquee,.brand-marquee-wrap,.brand-logo-track,.brand-logos,
+  .brands-marquee,.brands-strip,.logo-marquee,.brand-carousel{animation:none!important}
+}
