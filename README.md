@@ -1,16 +1,16 @@
-# ParaRmi-Dist — version professionnelle V7
+# Rmi-Dist — version de préparation V8
 
-Boutique web ParaRmi-Dist (Netlify) connectée à Supabase. Cette version est construite à partir de la dernière archive V6 et conserve les tables et commandes existantes.
+Boutique web Rmi-Dist (HTML, CSS, JavaScript) connectée à Supabase et préparée pour Cloudflare Workers. Cette version est construite à partir de la dernière archive V6 et conserve les tables et commandes existantes.
 
 ## Nouveautés V7
 - Vente directe indépendante du stock : aucune vérification, réservation ou décrémentation de quantité disponible lors d’une commande.
 - Suppression du stock de l’interface catalogue et du modèle/import CSV ; une ancienne colonne `products.stock` peut rester dans Supabase mais elle est ignorée et n’influence jamais les ventes.
 - Numéro WhatsApp commercial : 0660622369 (format international `212660622369`).
 - Après la commande, le client reçoit uniquement une notification de confirmation sur le site ; aucun message WhatsApp automatique n’est envoyé.
-- Les règles de prix existantes sont conservées : prix barré et indication −38 % sur les produits concernés, puis remise générale de 5 % au panier uniquement pour les produits sans prix promotionnel.
+- Les prix des produits restent ceux enregistrés dans Supabase. La remise générale est inactive par défaut ; aucune remise générale n'est appliquée tant que l'administrateur ne l'active pas.
 
 ## Fonctionnalités conservées de V6
-- Remise générale de 5 % calculée côté serveur, non cumulable avec `promo_price`.
+- Paramètres de remise conservés, mais campagne inactive par défaut ; les prix promotionnels individuels restent possibles.
 - Paramètres de campagne modifiables par l'administrateur (activation, taux, dates).
 - Panier et récapitulatif de commande affichant sous-total, remise et total estimatif.
 - Tableau de bord : chiffre d'affaires livré/payé, commandes, clients identifiés et produits publiés.
@@ -18,7 +18,7 @@ Boutique web ParaRmi-Dist (Netlify) connectée à Supabase. Cette version est co
 - Fichier clients CRM dans `public.customers`, importé depuis les commandes historiques et synchronisé avec les nouvelles commandes (téléphone comme clé de regroupement, y compris les invités).
 - Gestion catalogue : ajout, modification et suppression de produits.
 - Rapports par période, meilleurs produits vendus et impression/enregistrement PDF.
-- Bannière promotionnelle simplifiée sans photo ni appel à rejoindre WhatsApp ; le bouton WhatsApp flottant reste un accès « Plus d’informations ».
+- Aucune bannière de remise générale ne s'affiche lorsque la campagne est inactive.
 - Ajustements responsive pour limiter les textes qui débordent.
 
 ## Ce qui n'est PAS changé
@@ -68,7 +68,7 @@ Les clients invités sont également enregistrés dans `public.customers` à par
 - Vérifier que le client apparaît dans l'onglet Clients après une commande.
 - Imprimer un rapport PDF.
 
-Coordonnées : ParaRmi-Dist · Casablanca, Maroc · +212 660-622369 · pararmidist@gmail.com · devise MAD.
+Coordonnées : Rmi-Dist · Casablanca, Maroc · +212 660-622369 · pararmidist@gmail.com · devise MAD.
 
 
 ## Impression et partage des commandes
