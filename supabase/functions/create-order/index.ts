@@ -24,6 +24,8 @@ Deno.serve(async (req) => {
     }
 
     const body = await req.json();
+    const paymentMethod = body.payment_method === "cmi" ? "cmi" : body.payment_method === "cash_on_delivery" || !body.payment_method ? "cash_on_delivery" : null;
+    if (!paymentMethod) return Response.json({ error: "Mode de paiement invalide." }, { status: 400, headers: cors });
     const c = body.customer ?? {};
     const rawItems = body.items ?? [];
     if (!c.customer_name?.trim() || !c.phone?.trim() || !c.city?.trim() || !c.address?.trim())
@@ -108,8 +110,9 @@ Deno.serve(async (req) => {
       discount_rate: appliedRate,
       shipping_fee: shippingFee,
       total,
-      payment_method: "cash_on_delivery",
-      status: "pending",
+      payment_method: paymentMethod,
+      payment_status: "unpaid",
+      status: "confirmed",
     };
     const { data: saved, error: insertError } = await admin.from("orders").insert(order).select("*").single();
     if (insertError) throw insertError;
