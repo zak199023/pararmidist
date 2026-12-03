@@ -88,15 +88,16 @@ async function submitOrder(){
  const form=$("#checkout-form");if(!form.reportValidity())return;
  const customer={customer_name:$("#c-name").value.trim(),phone:$("#c-phone").value.trim(),email:$("#c-email").value.trim(),city:$("#c-city").value.trim(),address:$("#c-address").value.trim(),notes:$("#c-notes").value.trim()};
  const items=cart.map(x=>({product_id:x.id,quantity:Number(x.qty)}));
+ const paymentMethod=document.querySelector('input[name="payment-method"]:checked')?.value||"cash_on_delivery";
  const btn=$("#place-order");btn.disabled=true;btn.textContent="Enregistrement…";
  try{
-  const {data,error}=await db.functions.invoke("create-order",{body:{customer,items}});
+  const {data,error}=await db.functions.invoke("create-order",{body:{customer,items,payment_method:paymentMethod}});
   if(error)throw error;
   const o=data?.order;
   if(!o?.id)throw new Error(data?.error||"Le serveur n’a pas confirmé l’enregistrement de la commande.");
   cart=[];saveCart();checkoutModal(false);drawer(false);
   const ref=o.order_number||String(o.id).slice(0,8).toUpperCase();
-  toast(`Merci ! Votre commande ${ref} a bien été enregistrée.`);
+  toast(`Merci ! Votre commande ${ref} a bien été enregistrée${paymentMethod==="cmi"?" — paiement CMI à configurer":""}.`);
   showOrderConfirmation(o,ref);
  }catch(err){console.error(err);toast("Commande non enregistrée : "+(err.message||"erreur Supabase."))}
  finally{btn.disabled=false;btn.textContent="Confirmer ma commande"}
@@ -316,3 +317,26 @@ $("#checkout").onclick=startWebsiteOrder;$("#admin-open").onclick=()=>{modal(tru
 $("#menu-toggle").onclick=()=>$("#main-nav").classList.toggle("show");document.querySelectorAll("#main-nav a").forEach(a=>a.onclick=()=>$("#main-nav").classList.remove("show"));
 $("#year").textContent=new Date().getFullYear();loadProducts();renderCart();refreshAuth();if(db){loadPromoConfig().then(()=>{renderProducts();renderCart()});db.auth.onAuthStateChange(()=>refreshAuth())}
 if(!configured())console.info("Mode aperçu local actif. Consultez README.md pour connecter Supabase.");
+
+
+/* Langue FR/AR et accueil vocal unique */
+const RD_TRANSLATIONS = {
+ "Accueil":"الرئيسية","Cosmétiques & Beauté":"التجميل والجمال","Soins dermatologiques":"العناية الجلدية","Parapharmacie":"شبه الصيدلة","Maman & Bébé":"الأم والطفل","Bien-être":"الصحة والرفاه","Soins capillaires":"العناية بالشعر","Produits naturels":"منتجات طبيعية","Promotions":"العروض","Contact":"اتصل بنا","Compte":"حسابي","Panier":"السلة","Rechercher un produit...":"ابحث عن منتج...","Découvrir notre univers →":"اكتشف عالمنا ←","Prenez soin de vous,":"اعتنِ بنفسك،","naturellement.":"بطبيعية.","Livraison rapide":"توصيل سريع","Qualité garantie":"جودة مضمونة","Service client":"خدمة العملاء","Nos Catégories":"فئاتنا","Produits en vedette":"منتجات مميزة","Toutes les catégories":"كل الفئات","À découvrir":"اكتشف","Prix croissant":"السعر تصاعدياً","Prix décroissant":"السعر تنازلياً","Nom A–Z":"الاسم أ–ي","Votre panier":"سلتك","Total estimatif":"المجموع التقديري","Passer ma commande":"إتمام الطلب","Vos coordonnées":"معلوماتك","Nom complet *":"الاسم الكامل *","Téléphone *":"الهاتف *","Adresse e-mail (pour la facture)":"البريد الإلكتروني (للفاتورة)","Ville *":"المدينة *","Adresse de livraison *":"عنوان التوصيل *","Notes (facultatif)":"ملاحظات (اختياري)","Mode de paiement *":"طريقة الدفع *","COD — Paiement à la livraison":"الدفع عند الاستلام COD","CMI — Paiement en ligne":"الدفع الإلكتروني CMI","Confirmer ma commande":"تأكيد الطلب","À VOTRE ÉCOUTE":"نحن في خدمتكم","Une question ?":"هل لديك سؤال؟","Nous sommes là.":"نحن هنا لمساعدتك.","Boutique":"المتجر","À propos":"من نحن","Confidentialité":"الخصوصية"
+};
+const RD_REVERSE_TRANSLATIONS=Object.fromEntries(Object.entries(RD_TRANSLATIONS).map(([fr,ar])=>[ar,fr]));
+function setSiteLanguage(lang){
+ const ar=lang==="ar";document.documentElement.lang=ar?"ar":"fr";document.document.documentElement.dir=ar?"rtl":"ltr";
+ document.querySelectorAll("#lang-fr,#lang-ar").forEach(b=>b.setAttribute("aria-pressed",String((b.id==="lang-ar")===ar)));
+ const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let node;
+ while((node=walker.nextNode())){const raw=node.nodeValue,trim=raw.trim();if(!trim)continue;const translated=ar?RD_TRANSLATIONS[trim]:RD_REVERSE_TRANSLATIONS[trim];if(translated)node.nodeValue=raw.replace(trim,translated);}
+ document.querySelectorAll("input[placeholder],textarea[placeholder]").forEach(el=>{const t=ar?RD_TRANSLATIONS[el.placeholder]:RD_REVERSE_TRANSLATIONS[el.placeholder];if(t)el.placeholder=t});
+ localStorage.setItem("rmi-dist-language",ar?"ar":"fr");
+}
+document.addEventListener("click",e=>{if(e.target.closest("#lang-fr"))setSiteLanguage("fr");if(e.target.closest("#lang-ar"))setSiteLanguage("ar")});
+(function firstArabicVoicePrompt(){
+ if(localStorage.getItem("rmi-dist-arabic-prompted")==="yes")return;
+ localStorage.setItem("rmi-dist-arabic-prompted","yes");
+ const ask=()=>{if(!("speechSynthesis" in window))return;const utterance=new SpeechSynthesisUtterance("هل تريد متابعة التصفح باللغة العربية؟");utterance.lang="ar-SA";utterance.rate=.88;window.speechSynthesis.speak(utterance);utterance.onend=()=>{const yes=window.confirm("هل تريد متابعة التصفح باللغة العربية؟");if(yes)setSiteLanguage("ar")}};
+ if(document.readyState==="complete")setTimeout(ask,1200);else window.addEventListener("load",()=>setTimeout(ask,1200),{once:true});
+})();
+const savedLanguage=localStorage.getItem("rmi-dist-language");if(savedLanguage)setSiteLanguage(savedLanguage);
