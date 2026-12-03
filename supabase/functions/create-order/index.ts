@@ -55,13 +55,35 @@ Deno.serve(async (req) => {
       typeof customer.customer_name !== "string" ||
       typeof customer.phone !== "string" ||
       typeof customer.city !== "string" ||
-      typeof customer.address !== "string" ||
-      !customer.customer_name.trim() ||
-      !customer.phone.trim() ||
-      !customer.city.trim() ||
-      !customer.address.trim()
+      typeof customer.address !== "string"
     ) {
       return json({ error: "Nom, téléphone, ville et adresse sont obligatoires." }, 400);
+    }
+
+    const customerName = customer.customer_name.trim();
+    const customerPhone = customer.phone.trim();
+    const customerCity = customer.city.trim();
+    const customerAddress = customer.address.trim();
+    const customerEmail = typeof customer.email === "string" ? customer.email.trim() : "";
+    const customerNotes = typeof customer.notes === "string" ? customer.notes.trim() : "";
+
+    if (customerName.length < 2 || customerName.length > 120) {
+      return json({ error: "Le nom doit contenir entre 2 et 120 caractères." }, 400);
+    }
+    if (customerPhone.length < 6 || customerPhone.length > 30 || !/^[+0-9 ()-]+$/.test(customerPhone)) {
+      return json({ error: "Veuillez saisir un numéro de téléphone valide." }, 400);
+    }
+    if (customerCity.length < 2 || customerCity.length > 100) {
+      return json({ error: "La ville doit contenir entre 2 et 100 caractères." }, 400);
+    }
+    if (customerAddress.length < 5 || customerAddress.length > 500) {
+      return json({ error: "L'adresse doit contenir entre 5 et 500 caractères." }, 400);
+    }
+    if (customerEmail && (customerEmail.length > 254 || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(customerEmail))) {
+      return json({ error: "Veuillez saisir une adresse e-mail valide." }, 400);
+    }
+    if (customerNotes.length > 1000) {
+      return json({ error: "Les remarques ne doivent pas dépasser 1 000 caractères." }, 400);
     }
     if (!Array.isArray(rawItems) || rawItems.length < 1 || rawItems.length > 40) {
       return json({ error: "Panier invalide." }, 400);
@@ -111,7 +133,7 @@ Deno.serve(async (req) => {
 
     for (const product of products) {
       const quantity = quantities.get(product.id)!;
-      if (!product.published) return json({ error: \`Produit indisponible : \${product.name}\` }, 400);
+      if (!product.published) return json({ error: `Produit indisponible : ${product.name}` }, 400);
 
       const normalPrice = Number(product.price);
       const hasProductPromotion = product.promo_price !== null &&
@@ -152,25 +174,25 @@ Deno.serve(async (req) => {
       .eq("is_active", true);
     if (ratesError) throw ratesError;
 
-    const normalizedCity = normalizeCity(customer.city);
+    const normalizedCity = normalizeCity(customerCity);
     const shippingRate = normalizedCity === "casablanca"
       ? 0
       : Number(rates?.find((rate) => normalizeCity(rate.city) === normalizedCity)?.shipping_fee ?? 50);
     const subtotal = round2(Math.max(0, subtotalBeforeDiscount - discountAmount));
     const total = round2(subtotal + shippingRate);
-    const orderNumber = \`PRD-\${new Date().toISOString().replace(/[-:TZ.]/g, "").slice(0, 14)}-\${crypto.randomUUID().slice(0, 6).toUpperCase()}\`;
+    const orderNumber = `PRD-${new Date().toISOString().replace(/[-:TZ.]/g, "").slice(0, 14)}-${crypto.randomUUID().slice(0, 6).toUpperCase()}`;
 
     const order = {
       user_id: customerUserId,
       order_number: orderNumber,
       terms_accepted: true,
       terms_accepted_at: new Date().toISOString(),
-      customer_name: customer.customer_name.trim(),
-      phone: customer.phone.trim(),
-      email: typeof customer.email === "string" ? customer.email.trim() || null : null,
-      city: customer.city.trim(),
-      address: customer.address.trim(),
-      notes: typeof customer.notes === "string" ? customer.notes.trim() || null : null,
+      customer_name: customerName,
+      phone: customerPhone,
+      email: customerEmail || null,
+      city: customerCity,
+      address: customerAddress,
+      notes: customerNotes || null,
       items: orderItems,
       subtotal_before_discount: subtotalBeforeDiscount,
       discount_amount: discountAmount,
