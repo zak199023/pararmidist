@@ -2,7 +2,7 @@
 const CONFIG = { supabaseUrl: "https://hzosrdvaajjfenbzjxhg.supabase.co", supabaseAnonKey: "sb_publishable_AF7DhI63sGlRQXtnGZ3l-w_9EBLu1yQ", whatsapp: "212660622369" };
 const money = n => new Intl.NumberFormat("fr-MA",{style:"currency",currency:"MAD"}).format(Number(n||0));
 const $ = s => document.querySelector(s);
-let db = null, products = [], cart = JSON.parse(localStorage.getItem("prd-cart")||"[]"), isAdmin = false;
+let db = null, products = [], categoryCatalog = [], cart = JSON.parse(localStorage.getItem("prd-cart")||"[]"), isAdmin = false;
 let promoConfig = {active:false, discount_rate:5, starts_at:null, ends_at:null};
 let promoConfigLoaded = false;
 let adminOrders = [], adminProducts = [], adminCustomers = [], adminPromo = null, adminPromoError = null, adminTab = "overview";
@@ -33,14 +33,38 @@ async function loadPromoConfig(){
  const {data,error}=await db.from("promotion_settings").select("active,discount_rate,starts_at,ends_at").eq("id",1).maybeSingle();
  if(!error&&data){promoConfig=data;promoConfigLoaded=true}else{promoConfig={active:false,discount_rate:5,starts_at:null,ends_at:null};promoConfigLoaded=false;if(error)console.warn("Paramètres promotionnels non chargés :",error.message)}
 }
+function populateCategoryFilter(){
+ const select=$("#category-filter");
+ if(!select||!categoryCatalog.length)return;
+ const current=select.value;
+ const available=categoryCatalog.filter(c=>c.name!=="Promotions");
+ select.innerHTML='<option value="">Toutes les catégories</option>'+available.map(c=>`<option value="${esc(c.name)}">${esc(c.name)}</option>`).join("")+'<option value="__promotions__">Promotions</option>';
+ if([...select.options].some(o=>o.value===current))select.value=current;
+}
 async function loadProducts(){
- if(db){const {data,error}=await db.from("products").select("*").eq("published",true).order("created_at",{ascending:false});if(error){console.error(error);toast("Impossible de charger le catalogue.");products=[]}else products=data||[]}
- else products=sample;
+ if(db){
+  const [productsRes,categoriesRes]=await Promise.all([
+   db.from("products").select("*").eq("published",true).order("created_at",{ascending:false}),
+   db.from("categories").select("id,name").order("name")
+  ]);
+  if(productsRes.error){console.error(productsRes.error);toast("Impossible de charger le catalogue.");products=[]}
+  else products=productsRes.data||[];
+  if(categoriesRes.error){console.warn("Catégories non chargées :",categoriesRes.error.message);categoryCatalog=[]}
+  else categoryCatalog=categoriesRes.data||[];
+  populateCategoryFilter();
+ }else products=sample;
  renderProducts();
 }
 function renderProducts(){
  const q=$("#search").value.toLowerCase(),cat=$("#category-filter").value,sort=$("#sort").value;
- let list=products.filter(p=>{const matchesQuery=!q||[p.name,p.brand,p.category,p.sku].join(" ").toLowerCase().includes(q);const matchesCategory=!cat||(cat==="__promotions__"?(Number(p.promo_price)>0||(!p.promo_price&&promoIsActive())):p.category===cat);return matchesQuery&&matchesCategory});
+ let list=products.filter(p=>{
+  const matchesQuery=!q||[p.name,p.brand,p.category,p.sku].join(" ").toLowerCase().includes(q);
+  const mainCategory=categoryCatalog.find(c=>c.id===p.category_id)?.name;
+  const legacyCategories=String(p.category||"").split("|").map(x=>x.trim()).filter(Boolean);
+  const matchesCategory=!cat||(cat==="__promotions__"?(Number(p.promo_price)>0||(!p.promo_price&&promoIsActive())):(mainCategory===cat||legacyCategories.includes(cat)));
+  return matchesQuery&&matchesCategory;
+ });
+ if(sort==="featured")list.sort((a,b)=>Number(!!b.is_featured)-Number(!!a.is_featured)||(Number(a.featured_sort)||0)-(Number(b.featured_sort)||0));
  if(sort==="price-asc")list.sort((a,b)=>priceInfo(a).final-priceInfo(b).final);
  if(sort==="price-desc")list.sort((a,b)=>priceInfo(b).final-priceInfo(a).final);
  if(sort==="name")list.sort((a,b)=>a.name.localeCompare(b.name,"fr"));
@@ -70,7 +94,7 @@ function startWebsiteOrder(){
  if(!promoConfigLoaded){toast("Les tarifs sont en cours de vérification. Réessayez dans un instant.");return}
  const lines=cart.map(x=>{const p=products.find(z=>z.id===x.id)||sample.find(z=>z.id===x.id);return p?{...p,qty:x.qty}:null}).filter(Boolean);
  const base=lines.reduce((s,p)=>s+priceInfo(p).base*p.qty,0),discount=lines.reduce((s,p)=>s+priceInfo(p).saving*p.qty,0),total=base-discount;
- const summary=$("#checkout-price-summary");if(summary)summary.innerHTML=`<div><span>Sous-total</span><b>${money(base)}</b></div>${discount?`<div><span>Remise Rmi-Dist</span><b>− ${money(discount)}</b></div>`:''}<div class="checkout-grand-total"><span>Total à payer</span><b>${money(total)}</b></div><small>La remise générale ne se cumule pas avec un prix déjà promotionnel. Le montant définitif est recalculé par notre serveur.</small>`;
+ const summary=$("#checkout-price-summary");if(summary)summary.innerHTML=`<div><span>Sous-total</span><b>${money(base)}</b></div>${discount?`<div><span>Remise Rmi-Dist</span><b>− ${money(discount)}</b></div>`:''}<div class="checkout-grand-total"><span>Total à payer</span><b>${money(total)}</b></div><small>Les frais de livraison sont calculés par notre serveur selon la ville indiquée. Le montant final sera confirmé avant validation.</small>`;
  checkoutModal(true);
 }
 function showOrderConfirmation(order,reference){
@@ -78,7 +102,7 @@ function showOrderConfirmation(order,reference){
  const waText="Bonjour Rmi-Dist, je viens de passer la commande "+reference+". Pouvez-vous me confirmer sa prise en charge ?";
  const el=document.createElement("section");el.id="order-success-modal";el.className="order-success-modal";
  el.setAttribute("role","dialog");el.setAttribute("aria-modal","true");el.setAttribute("aria-labelledby","order-success-title");
- el.innerHTML="<div class=\"order-success-card\"><button type=\"button\" class=\"close-btn order-success-close\" aria-label=\"Fermer\">×</button><div class=\"order-success-mark\">✓</div><p class=\"eyebrow\">RMI-DIST</p><h2 id=\"order-success-title\">Merci pour votre commande !</h2><p>Votre commande <b>"+esc(reference)+"</b> a bien été enregistrée.</p><button type=\"button\" class=\"order-success-confirmed\" disabled>✓ Commande confirmée</button><p class=\"order-success-total\">Total des produits : <b>"+money(order.total)+"</b></p><p class=\"order-success-note\">Notre équipe vous contactera pour confirmer la livraison. Livraison gratuite à Casablanca ; pour les autres villes, les frais de transport seront confirmés par notre équipe.</p><a class=\"btn btn-dark full\" href=\"https://wa.me/"+CONFIG.whatsapp+"?text="+encodeURIComponent(waText)+"\" target=\"_blank\" rel=\"noopener noreferrer\">Contacter Rmi-Dist sur WhatsApp</a><button type=\"button\" class=\"btn btn-light full order-success-done\">Continuer mes achats</button></div>";
+ el.innerHTML="<div class=\"order-success-card\"><button type=\"button\" class=\"close-btn order-success-close\" aria-label=\"Fermer\">×</button><div class=\"order-success-mark\">✓</div><p class=\"eyebrow\">RMI-DIST</p><h2 id=\"order-success-title\">Merci pour votre commande !</h2><p>Votre commande <b>"+esc(reference)+"</b> a bien été enregistrée.</p><button type=\"button\" class=\"order-success-confirmed\" disabled>✓ Commande confirmée</button><p class=\"order-success-total\">Total de la commande : <b>"+money(order.total)+"</b></p><p class=\"order-success-note\">Notre équipe vous contactera pour confirmer la livraison. Les frais de livraison sont calculés selon la ville et affichés dans le total de votre commande.</p><a class=\"btn btn-dark full\" href=\"https://wa.me/"+CONFIG.whatsapp+"?text="+encodeURIComponent(waText)+"\" target=\"_blank\" rel=\"noopener noreferrer\">Contacter Rmi-Dist sur WhatsApp</a><button type=\"button\" class=\"btn btn-light full order-success-done\">Continuer mes achats</button></div>";
  document.body.appendChild(el);
  const close=()=>el.remove();el.querySelector(".order-success-close").onclick=close;el.querySelector(".order-success-done").onclick=close;
  el.addEventListener("click",e=>{if(e.target===el)close()});
@@ -91,7 +115,7 @@ async function submitOrder(){
  const paymentMethod=document.querySelector('input[name="payment-method"]:checked')?.value||"cash_on_delivery";
  const btn=$("#place-order");btn.disabled=true;btn.textContent="Enregistrement…";
  try{
-  const {data,error}=await db.functions.invoke("create-order",{body:{customer,items,payment_method:paymentMethod}});
+  const {data,error}=await db.functions.invoke("create-order",{body:{customer,items,payment_method:paymentMethod,terms_accepted:$("#terms-accepted").checked}});
   if(error)throw error;
   const o=data?.order;
   if(!o?.id)throw new Error(data?.error||"Le serveur n’a pas confirmé l’enregistrement de la commande.");
