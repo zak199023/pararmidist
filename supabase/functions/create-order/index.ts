@@ -163,6 +163,8 @@ Deno.serve(async (req) => {
     const order = {
       user_id: customerUserId,
       order_number: orderNumber,
+      terms_accepted: true,
+      terms_accepted_at: new Date().toISOString(),
       customer_name: customer.customer_name.trim(),
       phone: customer.phone.trim(),
       email: typeof customer.email === "string" ? customer.email.trim() || null : null,
