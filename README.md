@@ -1,75 +1,82 @@
-# ParaRmi-Dist — version professionnelle V7
+# Rmi-Dist — préparation de la version V8
 
-Boutique web ParaRmi-Dist (Netlify) connectée à Supabase. Cette version est construite à partir de la dernière archive V6 et conserve les tables et commandes existantes.
+Boutique en ligne Rmi-Dist, spécialisée dans la beauté, la santé et le bien-être au Maroc. Le site utilise HTML, CSS et JavaScript, avec Supabase pour le catalogue, les comptes clients et les commandes.
 
-## Nouveautés V7
-- Vente directe indépendante du stock : aucune vérification, réservation ou décrémentation de quantité disponible lors d’une commande.
-- Suppression du stock de l’interface catalogue et du modèle/import CSV ; une ancienne colonne `products.stock` peut rester dans Supabase mais elle est ignorée et n’influence jamais les ventes.
-- Numéro WhatsApp commercial : 0660622369 (format international `212660622369`).
-- Après la commande, le client reçoit uniquement une notification de confirmation sur le site ; aucun message WhatsApp automatique n’est envoyé.
-- Les règles de prix existantes sont conservées : prix barré et indication −38 % sur les produits concernés, puis remise générale de 5 % au panier uniquement pour les produits sans prix promotionnel.
+## État de cette version
 
-## Fonctionnalités conservées de V6
-- Remise générale de 5 % calculée côté serveur, non cumulable avec `promo_price`.
-- Paramètres de campagne modifiables par l'administrateur (activation, taux, dates).
-- Panier et récapitulatif de commande affichant sous-total, remise et total estimatif.
-- Tableau de bord : chiffre d'affaires livré/payé, commandes, clients identifiés et produits publiés.
-- Gestion des commandes avec recherche et mise à jour du statut.
-- Fichier clients CRM dans `public.customers`, importé depuis les commandes historiques et synchronisé avec les nouvelles commandes (téléphone comme clé de regroupement, y compris les invités).
-- Gestion catalogue : ajout, modification et suppression de produits.
-- Rapports par période, meilleurs produits vendus et impression/enregistrement PDF.
-- Bannière promotionnelle simplifiée sans photo ni appel à rejoindre WhatsApp ; le bouton WhatsApp flottant reste un accès « Plus d’informations ».
-- Ajustements responsive pour limiter les textes qui débordent.
+Les corrections sont préparées sur la branche `rmi-dist-v8-integration`. **Cette branche n'est pas encore publiée sur le Worker Cloudflare de production.** Le déploiement doit attendre la vérification de la configuration réelle du Worker afin de ne pas remplacer un service existant à l'aveugle.
 
-## Ce qui n'est PAS changé
-- Aucune table existante n'est supprimée ou recréée.
-- Les commandes, profils, utilisateurs et produits existants ne sont pas effacés.
-- Les rôles existants restent `admin` et `customer`.
-- Le paiement CMI demeure une préparation technique non activée tant que le contrat marchand et la documentation officielle ne sont pas disponibles.
+## Corrections préparées
 
-## Installation obligatoire
-1. Sauvegardez votre projet Supabase et gardez le déploiement Netlify précédent disponible comme retour arrière.
-2. Dans Supabase SQL Editor, exécutez uniquement `supabase/migrations/20261122_professional_commerce.sql` si elle n’a pas déjà été appliquée. Les modifications V7 de vente directe ne nécessitent aucune nouvelle migration SQL. Les migrations historiques V5 ne doivent pas être rejouées sur une base déjà à jour.
-3. Redéployez la fonction `create-order` mise à jour : `supabase functions deploy create-order`.
-4. Vérifiez que les secrets Edge Functions `SUPABASE_URL` et `SUPABASE_SERVICE_ROLE_KEY` sont configurés. Ne les placez jamais dans `app.js`.
-5. Déployez le dossier `pararmidist-shop` sur Netlify (celui qui contient directement `index.html`, `app.js`, `styles.css` et `assets/`).
-6. Connectez-vous à l'administration avec le compte qui possède déjà le rôle `admin` dans `public.profiles`.
-7. Ouvrez l'onglet Promotions et vérifiez la période de campagne avant d'accepter les commandes.
+- Les filtres de catalogue utilisent les familles de catégories enregistrées dans `public.categories` et les identifiants de catégorie des produits.
+- Les produits ayant plusieurs libellés historiques séparés par `|` restent compatibles avec les filtres.
+- Le tri « À découvrir » donne la priorité aux produits marqués comme vedettes.
+- La bannière annonçant une remise générale de 5 % a été retirée.
+- La campagne générale Supabase reste inactive par défaut (`active = false`). Aucun rabais général ne doit être activé automatiquement.
+- Le formulaire de commande exige l'acceptation des conditions de commande.
+- Le paiement CMI est désactivé dans le formulaire tant que l'intégration officielle n'est pas configurée. Le paiement à la livraison reste disponible.
+- Le récapitulatif estime les frais selon la ville, à partir de `public.shipping_rates`.
+- La fonction serveur préparée recalcule les prix et les frais, enregistre le numéro de commande et conserve l'état initial `pending`.
+- La règle de vente directe existante est conservée : aucune quantité de stock artificielle n'est imposée par le nouveau point d'entrée de commande.
 
-## Règle de remise
-- Un produit sans prix promotionnel reçoit le taux général configuré (5 % par défaut).
-- Un produit avec `promo_price` utilise ce prix et ne reçoit PAS une remise supplémentaire.
-- Le navigateur affiche une estimation ; l'Edge Function recharge les prix depuis Supabase et recalcule la remise avant l'insertion de la commande.
-- Les commandes enregistrent `subtotal_before_discount`, `discount_amount`, `discount_rate`, `subtotal`, `total` et le détail des lignes dans `items`.
+## Données et protection
 
-## Où sont stockées les données ?
-- `public.orders` : commandes, coordonnées fournies au checkout, lignes de produits, quantités, totaux, remises, statut et moyen de paiement.
-- `auth.users` : comptes d'authentification des clients inscrits.
-- `public.profiles` : profil et rôle (`admin` ou `customer`).
-- `public.customers` : fichier client CRM, regroupé par téléphone normalisé ; la migration importe les clients déjà présents dans `orders` et un trigger synchronise les nouvelles commandes et changements de statut.
-- `public.products` : catalogue.
-- `public.promotion_settings` : paramètres de la campagne 5 %.
+Aucune commande, aucun produit, aucun prix, aucune photo, aucun compte client et aucun profil existant n'a été supprimé ou réimporté.
 
-Les clients invités sont également enregistrés dans `public.customers` à partir des coordonnées de commande. Leurs informations reflètent ce qu'ils ont communiqué au moment de commander ; les comptes inscrits restent dans `auth.users` et `profiles`.
+État vérifié après l'ajout des champs d'acceptation :
+- Produits : 1 344
+- Commandes : 3
+- Clients : 2
+- Profils : 1
 
-## Limites à connaître
-- Le tableau de bord charge jusqu'à 2 000 commandes récentes, 5 000 clients et 1 000 produits ; pour une activité à très gros volume, il faudra ajouter pagination et agrégations serveur.
-- Les coûts d'achat ne sont pas stockés dans `products` : la marge nette et la rentabilité réelle ne peuvent donc pas être calculées honnêtement à ce stade.
-- Les rapports peuvent être imprimés ou enregistrés en PDF via le navigateur ; aucun export Excel n'est inclus dans cette version.
-- Les clients invités ne disposent pas d'un espace historique personnel tant qu'ils ne créent pas de compte. Leurs commandes restent visibles dans l'administration.
-- Les données historiques ne sont pas réécrites pour inventer des remises passées : les nouveaux champs de remise des anciennes commandes sont initialisés à zéro.
+La migration `supabase/migrations/20261203_order_terms_acceptance.sql` ajoute uniquement :
+- `orders.terms_accepted` (booléen, valeur par défaut `false` pour les anciennes commandes) ;
+- `orders.terms_accepted_at` (date/heure d'acceptation, vide pour les anciennes commandes).
 
-## Test après installation
-- Ajouter une commande avec un produit normal : vérifier la remise de 5 %.
-- Ajouter un produit avec prix promotionnel : vérifier qu'il ne reçoit pas les 5 % supplémentaires.
-- Commander un panier mixte : vérifier que seule la ligne sans promotion reçoit la remise générale.
-- Vérifier la ligne dans `public.orders` : sous-total, remise et total.
-- Modifier un statut de commande depuis l'administration.
-- Vérifier que le client apparaît dans l'onglet Clients après une commande.
-- Imprimer un rapport PDF.
+Les colonnes ne réécrivent pas les anciennes commandes. Les nouvelles commandes enregistrées par la fonction préparée portent `terms_accepted = true` et l'heure correspondante.
 
-Coordonnées : ParaRmi-Dist · Casablanca, Maroc · +212 660-622369 · pararmidist@gmail.com · devise MAD.
+La clé publique Supabase peut être utilisée dans le navigateur. **Ne jamais exposer la clé `service_role` dans les fichiers HTML ou JavaScript.**
 
+## Prix et livraison
 
-## Impression et partage des commandes
-Dans Administration > Commandes, les actions Imprimer, Gmail et WhatsApp produisent un bon de commande ou un message prérempli à partir des données de la commande. L'administrateur valide lui-même l'impression ou l'envoi. Aucun ajout SQL n'est requis.
+- Le prix normal et les prix promotionnels individuels proviennent de `public.products`.
+- Un prix promotionnel individuel n'est utilisé que s'il est positif et inférieur au prix normal.
+- La campagne générale reste inactive par défaut.
+- Casablanca : livraison gratuite, conformément à la règle actuellement enregistrée.
+- Autres villes : tarif actif correspondant dans `public.shipping_rates`.
+- Ville non répertoriée : tarif standard de 50 DH, conformément au comportement de secours de la logique de livraison existante.
+
+Le serveur recalcule toujours le total final. L'estimation affichée dans le navigateur n'est pas la source de vérité.
+
+## Fonctions de commande
+
+La fonction mise à jour se trouve dans `supabase/functions/create-order/index.ts`. Elle :
+- valide les coordonnées obligatoires et l'acceptation des conditions ;
+- vérifie que les produits du panier existent et sont publiés ;
+- recharge les prix depuis Supabase ;
+- calcule les promotions individuelles et les éventuelles campagnes actives ;
+- calcule les frais de livraison depuis `shipping_rates` ;
+- enregistre la référence de commande, les lignes, les montants et le statut initial `pending` ;
+- associe la commande au compte client si une session valide est fournie ;
+- n'expose jamais la clé administrative au navigateur.
+
+La fonction doit être déployée **après** la publication du nouveau formulaire, car l'ancien formulaire ne transmettait pas encore l'acceptation des conditions. Ne pas remplacer la fonction de production avant d'avoir planifié cet ordre de déploiement.
+
+## Ordre de publication à respecter
+
+1. Vérifier dans Cloudflare la configuration actuelle du Worker `pararmidist`, son point d'entrée et son dossier d'assets.
+2. Préparer et vérifier la configuration Wrangler correspondant exactement à ce Worker.
+3. Publier les fichiers HTML/CSS/JavaScript et les assets.
+4. Déployer ensuite la fonction Supabase `create-order` mise à jour.
+5. Tester immédiatement une commande COD réelle contrôlée, vérifier la référence, les frais de livraison et les champs d'acceptation.
+6. Vérifier l'administration, le compte client, le panier, les filtres et l'affichage mobile.
+
+Ne pas redéployer sur Netlify : l'hébergement actuel à conserver est Cloudflare Workers. Aucun déploiement de production n'est déclaré effectué par ce dépôt à ce stade.
+
+## Paiement CMI
+
+CMI reste désactivé. Ne pas activer de paiement bancaire tant que le contrat marchand, les identifiants et la documentation officielle ne sont pas disponibles et vérifiés.
+
+## Coordonnées
+
+Rmi-Dist · 2, rue Essanawbar, 20500 Casablanca, Maroc · +212 660-622369 · pararmidist@gmail.com · devise MAD.
