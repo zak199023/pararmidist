@@ -232,7 +232,7 @@ function adminDashboard(){
 function buildCustomerDirectoryFromOrders(orders){
  const directory=new Map();
  (orders||[]).forEach(order=>{
-  const phone=String(order.phone||'').replace(/\\D/g,'');
+  const phone=String(order.phone||'').replace(/\D/g,'');
   const email=String(order.email||'').trim().toLowerCase();
   const fallback=[String(order.customer_name||'').trim().toLowerCase(),String(order.city||'').trim().toLowerCase()].join('|');
   const key=phone?'phone:'+phone:email?'email:'+email:'guest:'+fallback;
