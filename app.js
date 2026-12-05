@@ -5,7 +5,7 @@ const $ = s => document.querySelector(s);
 let db = null, products = [], categoryCatalog = [], subcategoryCatalog = [], shippingRates = [], cart = JSON.parse(localStorage.getItem("prd-cart")||"[]"), isAdmin = false;
 let promoConfig = {active:false, discount_rate:5, starts_at:null, ends_at:null};
 let promoConfigLoaded = false;
-let adminOrders = [], adminProducts = [], adminCustomers = [], adminPromo = null, adminPromoError = null, adminTab = "overview";
+let adminOrders = [], adminProducts = [], adminCustomers = [], adminCategories = [], adminSubcategories = [], adminCategoryError = null, adminPromo = null, adminPromoError = null, adminTab = "overview";
 let csvImportRows = [], csvImportFileName = "", csvValidationErrors = [];
 const sample = [
  {id:"demo-1",name:"Sérum éclat visage",brand:"Sélection beauté",category:"Cosmétiques & Beauté",description:"Un essentiel pour compléter votre routine beauté.",price:189,promo_price:null,image_url:"",sku:"PRD-001",published:true},
@@ -207,21 +207,26 @@ const statusLabel=s=>({pending:"En attente",confirmed:"Confirmée",preparing:"En
 function adminDashboard(){
  adminTab="overview";
  $("#admin-modal").classList.add("admin-modal-wide");
- $("#admin-content").innerHTML=`<div class="admin-shell"><div class="admin-topline"><div><p class="eyebrow">CENTRE DE PILOTAGE</p><h3>Gestion Rmi-Dist</h3><p class="admin-hint">Vue centralisée de votre activité commerciale. Les données proviennent de Supabase.</p></div><button class="btn btn-light" id="admin-refresh">Actualiser</button></div><nav class="admin-tabs" aria-label="Navigation administration"><button data-admin-tab="overview" class="active">Vue générale</button><button data-admin-tab="orders">Commandes</button><button data-admin-tab="customers">Clients</button><button data-admin-tab="products">Produits</button><button data-admin-tab="promotion">Promotions</button><button data-admin-tab="reports">Rapports</button></nav><div id="admin-workspace"><div class="admin-loading">Chargement des données commerciales…</div></div><div class="admin-footer"><span>Session administrateur sécurisée</span><button class="btn btn-light" id="admin-logout">Déconnexion</button></div></div>`;
+ $("#admin-content").innerHTML=`<div class="admin-shell"><div class="admin-topline"><div><p class="eyebrow">CENTRE DE PILOTAGE</p><h3>Gestion Rmi-Dist</h3><p class="admin-hint">Vue centralisée de votre activité commerciale. Les données proviennent de Supabase.</p></div><button class="btn btn-light" id="admin-refresh">Actualiser</button></div><nav class="admin-tabs" aria-label="Navigation administration"><button data-admin-tab="overview" class="active">Vue générale</button><button data-admin-tab="orders">Commandes</button><button data-admin-tab="customers">Clients</button><button data-admin-tab="products">Produits</button><button data-admin-tab="categories">Catégories</button><button data-admin-tab="promotion">Promotions</button><button data-admin-tab="reports">Rapports</button></nav><div id="admin-workspace"><div class="admin-loading">Chargement des données commerciales…</div></div><div class="admin-footer"><span>Session administrateur sécurisée</span><button class="btn btn-light" id="admin-logout">Déconnexion</button></div></div>`;
  $("#admin-refresh").onclick=loadAdminData;
  $("#admin-logout").onclick=async()=>{await db.auth.signOut();isAdmin=false;$("#admin-modal").classList.remove("admin-modal-wide");adminLogin()};
  loadAdminData();
 }
 async function loadAdminData(){
  if(!db||!isAdmin)return;
- const [ordersRes,productsRes,customersRes,promoRes]=await Promise.all([
+ const [ordersRes,productsRes,customersRes,promoRes,categoriesRes,subcategoriesRes]=await Promise.all([
   db.from("orders").select("*").order("created_at",{ascending:false}).limit(2000),
   db.from("products").select("*").order("created_at",{ascending:false}).limit(1000),
   db.from("customers").select("*").order("last_order_at",{ascending:false}).limit(5000),
-  db.from("promotion_settings").select("*").eq("id",1).maybeSingle()
+  db.from("promotion_settings").select("*").eq("id",1).maybeSingle(),
+  db.from("categories").select("*"),
+  db.from("subcategories").select("*")
  ]);
  if(ordersRes.error||productsRes.error||customersRes.error){$("#admin-workspace").innerHTML=`<div class="admin-error">Impossible de charger les données : ${esc(ordersRes.error?.message||productsRes.error?.message||customersRes.error?.message||'Erreur Supabase')}. Vérifiez la migration professionnelle V6.</div>`;return}
  adminOrders=ordersRes.data||[];adminProducts=productsRes.data||[];adminCustomers=customersRes.data||[];adminPromo=promoRes.data||null;adminPromoError=promoRes.error?.message||null;
+ adminCategoryError=categoriesRes.error?.message||subcategoriesRes.error?.message||null;
+ adminCategories=(categoriesRes.data||[]).slice().sort(sortByDisplayOrder);
+ adminSubcategories=(subcategoriesRes.data||[]).slice().sort(sortByDisplayOrder);
  if(adminPromo)promoConfig=adminPromo;
  renderAdminTab();
 }
