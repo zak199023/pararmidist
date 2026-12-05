@@ -391,8 +391,8 @@ async function runCSVImport(){
 }
 function populateAdminProductSubcategories(selectedId){
  const select=$('#p-subcategory'),categoryId=$('#p-category')?.value||'';if(!select)return;
- const options=adminSubcategories.filter(x=>String(x.category_id)===String(categoryId)&&x.is_active!==false).slice().sort(sortByDisplayOrder);
- select.innerHTML='<option value="">Aucune sous-catégorie</option>'+options.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>').join('');
+ const options=adminSubcategories.filter(x=>String(x.category_id)===String(categoryId)&&(x.is_active!==false||String(x.id)===String(selectedId||''))).slice().sort(sortByDisplayOrder);
+ select.innerHTML='<option value="">Aucune sous-catégorie</option>'+options.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+(x.is_active===false?' (inactive)':'')+'</option>').join('');
  if(selectedId&&options.some(x=>String(x.id)===String(selectedId)))select.value=selectedId;
 }
 function renderAdminTab(){
@@ -462,7 +462,7 @@ async function saveAdminProduct(){
  const productId=$('#p-id').value;
  const existing=productId?adminProducts.find(x=>String(x.id)===productId):null;
  const category=adminCategories.find(c=>String(c.id)===String(categoryId)&&c.is_active!==false);
- const subcategory=subcategoryId?adminSubcategories.find(x=>String(x.id)===String(subcategoryId)&&String(x.category_id)===String(categoryId)&&x.is_active!==false):null;
+ const subcategory=subcategoryId?adminSubcategories.find(x=>String(x.id)===String(subcategoryId)&&String(x.category_id)===String(categoryId)&&(x.is_active!==false||(existing&&String(existing.subcategory_id)===String(subcategoryId)))):null;
  const price=priceRaw===''?Number(existing?.price):Number(priceRaw);
  if(!name||!category|| (subcategoryId&&!subcategory) || !Number.isFinite(price)||price<=0){
   toast(priceRaw===''&&!existing?'Le prix de vente est nécessaire pour créer un nouveau produit. Lors d’une modification, laissez le champ vide pour conserver le prix actuel.':'Nom, catégorie principale, sous-catégorie cohérente et prix valide sont obligatoires.');
