@@ -61,9 +61,14 @@ Le garde-fou SQL fournisseur d'origine est restauré : un produit en mode automa
 
 Il ne faut donc pas inventer un ancien prix pour afficher artificiellement une réduction de 38 %. La donnée de prix initial doit être définie clairement avant d'activer cette présentation sur tout le catalogue. La remise de campagne reste gérée séparément.
 
+## Boutique — améliorations de l'interface
+- Une section « Mes favoris » a été ajoutée, avec cœur sur chaque fiche produit et sauvegarde locale dans le navigateur.
+- Une section « Meilleures ventes & promotions » affiche les produits marqués en vedette et les produits avec prix promotionnel.
+- Ces deux ajouts ont été contrôlés par analyse syntaxique JavaScript ; un test visuel navigateur reste à faire.
+
 ## Ce qui reste à faire
 1. Créer/inviter le compte administrateur dans le projet cible et lui attribuer le rôle après vérification.
-2. Tester l'inscription, la connexion admin, le catalogue et l'import CSV.
+2. Tester l'inscription, la connexion admin, le catalogue, les favoris, la sélection vedette et l'import CSV.
 3. Tester la commande et l'annulation depuis un navigateur avec la fonction Edge déployée.
 4. Vérifier les données d'origine du prix barré pour les produits non encore en mode automatique.
 5. Créer et déployer le site Netlify.
