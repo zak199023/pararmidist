@@ -52,5 +52,19 @@ Le champ historique `products.stock` et les tables d'historique sont conservés 
 - Une commande ne peut pas être créée directement par un visiteur via l'API Data REST.
 - Le montant total et les remises sont recalculés côté serveur.
 
-## État de l'exécution
-Préparation GitHub uniquement. Le bootstrap n'a pas été exécuté. Le projet Supabase source et le projet cible n'ont pas été modifiés. Aucun import de données ni déploiement n'a été effectué.
+## État réel au 5 décembre 2026
+Le bootstrap a été appliqué au projet cible `mtvejafjdxitkcwfswux`, puis les migrations de profil client et d'index de clés étrangères ont été appliquées et vérifiées.
+
+Données copiées depuis l'ancienne base, sans modification de la source :
+- 8 catégories et 61 sous-catégories
+- 1 344 produits
+- 50 marques et 6 publicités
+- 13 tarifs de livraison et 1 configuration promotionnelle
+- 3 fiches de l'annuaire client
+- 4 commandes et 5 mouvements historiques de stock
+
+Les commandes importées ont `user_id = NULL` car les identités Auth ne sont pas copiées automatiquement. Le compte administrateur cible doit être créé/invité séparément puis promu après vérification de son UUID. Aucun mot de passe ni hash Auth n'a été transféré.
+
+Le champ historique `products.stock` a été conservé tel quel pour ne pas détruire les données, mais aucune fonction/trigger de vente ne le lit ou ne le modifie. Les 5 mouvements historiques sont conservés comme audit ; aucune nouvelle écriture de mouvement n'est liée au checkout.
+
+La base source reste intacte. La fonction Edge n'est pas déployée, le frontend n'a pas encore été basculé vers le nouveau projet et Netlify n'a pas été déployé.
