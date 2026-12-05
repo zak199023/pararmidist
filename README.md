@@ -34,6 +34,10 @@ La migration `supabase/migrations/20261203_order_terms_acceptance.sql` ajoute le
 
 La configuration JavaScript pointe encore vers l'ancien projet Supabase `hzosrdvaajjfenbzjxhg`. Le projet cible communiqué est `mtvejafjdxitkcwfswux`. Ne remplacer l'URL et la clé publique qu'après vérification du schéma, des politiques RLS, des fonctions et des données sur le nouveau projet. Ne jamais placer une clé `service_role` dans le navigateur.
 
+## Vérification du nouveau projet Supabase
+
+Le script `supabase/diagnostics/20261205_target_preflight.sql` est un diagnostic en lecture seule : il liste les colonnes, l'état RLS, les politiques, les déclencheurs et les nombres de lignes des tables utiles. Il ne modifie aucune donnée ni aucun objet. L'exécuter sur le nouveau projet cible avant de préparer une migration ou de changer la configuration du frontend.
+
 ## Fonction de commande
 
 La fonction Edge est située dans `supabase/functions/create-order/index.ts`. Elle valide les coordonnées, les conditions, les produits publiés, les prix et les frais de livraison, puis enregistre une commande avec un statut initial `pending`.
