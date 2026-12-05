@@ -470,6 +470,10 @@ grant select, insert, update, delete on public.advertisements to authenticated;
 grant select on public.customer_directory to authenticated;
 grant select on public.stock_movements, public.stock_losses, public.order_returns, public.product_exchanges to authenticated;
 grant select on public.customers to authenticated;
+-- Explicit privileges for the trusted Edge Function service role.
+grant select on public.products, public.promotion_settings, public.shipping_rates to service_role;
+grant insert, select on public.orders to service_role;
+grant usage, select on sequence public.customer_code_seq to service_role;
 
 commit;
 
