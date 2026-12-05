@@ -110,6 +110,12 @@ function renderProducts(){
  $("#product-total").textContent=`${list.length} produit(s)`;
  $("#products").innerHTML=list.length?list.map(renderProductCard).join(''):'<div class="empty">Aucun produit trouvé. Contactez-nous pour un conseil personnalisé.</div>';
  renderFavorites();
+ renderBestSellers();
+}
+function renderBestSellers(){
+ const host=$("#best-sellers-products");if(!host)return;
+ const picks=products.filter(p=>p.is_featured===true||Number(p.promo_price)>0).slice().sort((x,y)=>Number(!!y.is_featured)-Number(!!x.is_featured)||(Number(y.featured_sort)||0)-(Number(x.featured_sort)||0)).slice(0,8);
+ host.innerHTML=picks.length?picks.map(renderProductCard).join(''):'<div class="empty">Notre sélection spéciale arrive bientôt.</div>';
 }
 function isFavorite(id){return favoriteIds.includes(String(id))}
 function toggleFavorite(id){
