@@ -7,6 +7,7 @@ let promoConfig = {active:false, discount_rate:5, starts_at:null, ends_at:null};
 let promoConfigLoaded = false;
 let adminOrders = [], adminProducts = [], adminCustomers = [], adminCategories = [], adminSubcategories = [], adminCategoryError = null, adminPromo = null, adminPromoError = null, adminTab = "overview";
 let csvImportRows = [], csvImportFileName = "", csvValidationErrors = [];
+let advertisements = [], brands = [];
 let favoriteIds = [];
 try { const savedFavorites = JSON.parse(localStorage.getItem("rmi-favorites") || "[]"); if (Array.isArray(savedFavorites)) favoriteIds = savedFavorites.map(String); } catch { favoriteIds = []; }
 const sample = [
@@ -72,7 +73,9 @@ async function loadProducts(){
    fetchAllRows(()=>db.from('products').select('*').eq('published',true).order('created_at',{ascending:false}).order('id',{ascending:true})).then(data=>({data,error:null})).catch(error=>({data:null,error})),
    db.from('categories').select('*'),
    db.from('subcategories').select('*'),
-   db.from('shipping_rates').select('city,shipping_fee').eq('is_active',true)
+   db.from('shipping_rates').select('city,shipping_fee').eq('is_active',true),
+   db.from('advertisements').select('*').order('sort_order'),
+   db.from('brands').select('*').order('sort_order')
   ]);
   if(categoriesRes.error){console.warn('Catégories non chargées :',categoriesRes.error.message);categoryCatalog=[]}
   else categoryCatalog=(categoriesRes.data||[]).filter(x=>x.is_active!==false).sort(sortByDisplayOrder);
@@ -81,9 +84,24 @@ async function loadProducts(){
   if(subcategoriesRes.error){console.warn('Sous-catégories non chargées :',subcategoriesRes.error.message);subcategoryCatalog=[]}
   else subcategoryCatalog=(subcategoriesRes.data||[]).filter(x=>x.is_active!==false&&categoryCatalog.some(c=>String(c.id)===String(x.category_id))).sort(sortByDisplayOrder);
   if(shippingRes.error){console.warn('Tarifs de livraison non chargés :',shippingRes.error.message);shippingRates=[]}else shippingRates=shippingRes.data||[];
+  if(adsRes.error){console.warn('Publicités non chargées :',adsRes.error.message);advertisements=[]}else advertisements=adsRes.data||[];
+  if(brandsRes.error){console.warn('Marques non chargées :',brandsRes.error.message);brands=[]}else brands=brandsRes.data||[];
   populateCategoryFilter();
  }else products=sample;
  renderProducts();
+ renderAdvertisements();
+ renderBrands();
+}
+function renderAdvertisements(){
+ const section=$("#advertisement-section"),host=$("#advertisement-grid");if(!section||!host)return;
+ const active=advertisements.slice(0,8);
+ section.hidden=!active.length;
+ host.innerHTML=active.map((ad,i)=>`<a class="advertisement-card ad-size-${i%4}" href="${esc(ad.link_url||"#boutique")}" ${ad.link_url?'target="_blank" rel="noopener noreferrer"':''}><img src="${esc(ad.image_url||"")}" alt="${esc(ad.title)}" loading="lazy"><span class="advertisement-shade"></span><span class="advertisement-copy"><small>RMI-DIST · OFFRE</small><b>${esc(ad.title)}</b>${ad.body?`<span>${esc(ad.body)}</span>`:""}<em>${esc(ad.button_label||"Découvrir")}</em></span></a>`).join('');
+}
+function renderBrands(){
+ const host=$("#brand-logos");if(!host)return;
+ const active=brands.filter(b=>b.is_active!==false).slice(0,50);
+ host.innerHTML=active.length?active.map(b=>`<div class="brand-logo-item" title="${esc(b.name)}">${b.logo_url?`<img src="${esc(b.logo_url)}" alt="${esc(b.name)}" loading="lazy">`:`<span>${esc(b.name)}</span>`}</div>`).join(''):'<div class="empty">Nos marques partenaires seront bientôt affichées.</div>';
 }
 function productCategoryLabel(product){
  const main=categoryCatalog.find(c=>String(c.id)===String(product.category_id));
