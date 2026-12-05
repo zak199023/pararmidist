@@ -3,7 +3,7 @@
 ## Base Supabase cible
 Projet cible : `integration-rmidist-premium` (`mtvejafjdxitkcwfswux`).
 
-Le schéma initial a été appliqué avec succès, puis deux migrations complémentaires :
+Le schéma initial a été appliqué avec succès, puis quatre migrations complémentaires :
 - `rmi_dist_core_bootstrap_20261205`
 - `profiles_customer_metadata_20261205`
 - `core_fk_indexes_20261205`
@@ -58,10 +58,9 @@ Il ne faut donc pas inventer un ancien prix pour afficher artificiellement une r
 
 ## Ce qui reste à faire
 1. Créer/inviter le compte administrateur dans le projet cible et lui attribuer le rôle après vérification.
-2. Tester l'inscription, connexion admin, catalogue, import CSV, commande et annulation.
-3. Vérifier les données d'origine du prix barré pour les produits non encore en mode automatique.
-4. Créer et déployer le site Netlify.
-6. Effectuer les tests fonctionnels de bout en bout sur la fonction `create-order` (l'Edge Function est déployée, mais son appel n'a pas encore été testé depuis un navigateur).
-7. Créer et déployer le site Netlify.
+2. Tester l'inscription, la connexion admin, le catalogue et l'import CSV.
+3. Tester la commande et l'annulation depuis un navigateur avec la fonction Edge déployée.
+4. Vérifier les données d'origine du prix barré pour les produits non encore en mode automatique.
+5. Créer et déployer le site Netlify.
 
-Aucun déploiement Netlify n'a été effectué. L'ancienne base n'a pas été supprimée ni modifiée.
+Le fichier `app.js` de la branche pointe désormais vers l'URL et la clé publishable de la base cible. La fonction Edge `create-order` est active avec `verify_jwt=false` pour permettre les commandes invitées ; elle valide elle-même un éventuel jeton client. Aucun déploiement Netlify n'a été effectué. L'ancienne base n'a pas été supprimée ni modifiée.
