@@ -53,7 +53,7 @@ Le champ historique `products.stock` et les tables d'historique sont conservés 
 - Le montant total et les remises sont recalculés côté serveur.
 
 ## État réel au 5 décembre 2026
-Le bootstrap a été appliqué au projet cible `mtvejafjdxitkcwfswux`, puis les migrations de profil client, d'index SKU, d'index de clés étrangères et de règles de prix fournisseur ont été appliquées et vérifiées.
+Le bootstrap a été appliqué au projet cible `mtvejafjdxitkcwfswux`, puis les migrations de profil client, d'index SKU, d'index de clés étrangères, de règles de prix fournisseur et de popularité de recherche ont été appliquées et vérifiées.
 
 Données copiées depuis l'ancienne base, sans modification de la source :
 - 8 catégories et 61 sous-catégories
