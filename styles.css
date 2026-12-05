@@ -406,3 +406,46 @@ html[dir="rtl"] .site-header,html[dir="rtl"] .main-nav,html[dir="rtl"] .header-a
 .brand-logo-item{height:70px;min-width:115px;max-width:165px;padding:10px 14px;border:1px solid #f4dce3;border-radius:15px;background:#fff;display:flex;align-items:center;justify-content:center;color:var(--wine-dark);font-size:12px;font-weight:700;text-align:center}
 .brand-logo-item img{max-width:100%;max-height:48px;object-fit:contain}
 @media(max-width:700px){.advertisement-grid{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:125px;gap:9px}.advertisement-card.ad-size-0{grid-column:span 2;grid-row:span 1}.advertisement-card.ad-size-3{grid-column:span 2}.advertisement-copy{inset:auto 11px 11px;max-width:90%}.advertisement-copy b{font-size:15px}.brand-logo-item{min-width:95px;height:58px}}
+
+
+/* Rmi-Dist — finition rose poudré & doré animée, sans modifier les fonctions du site */
+@keyframes rmiRoseGoldFlow {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+@keyframes rmiGoldGlow {
+  0%, 100% { box-shadow: 0 4px 14px rgba(142,7,50,.10), 0 0 0 rgba(193,138,67,0); }
+  50% { box-shadow: 0 7px 22px rgba(142,7,50,.16), 0 0 18px rgba(193,138,67,.18); }
+}
+.site-header {
+  background-size: 220% 220%;
+  animation: rmiRoseGoldFlow 24s ease-in-out infinite;
+}
+.main-nav {
+  background-size: 220% 220%;
+  animation: rmiRoseGoldFlow 30s ease-in-out infinite;
+}
+.category-card, .product-card {
+  border-color: rgba(193,138,67,.42);
+  transition: transform .24s ease, box-shadow .24s ease, border-color .24s ease;
+}
+.category-card:hover, .product-card:hover {
+  border-color: var(--gold);
+  box-shadow: 0 10px 25px rgba(101,0,31,.15), 0 0 14px rgba(193,138,67,.16);
+}
+.btn-dark {
+  background-size: 220% 220%;
+  background-image: linear-gradient(110deg, #760027, #a80b43, #c18a43, #8e0732);
+  animation: rmiRoseGoldFlow 16s ease-in-out infinite;
+}
+.ornament-heading span {
+  background-size: 220% 100%;
+  animation: rmiRoseGoldFlow 20s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .site-header, .main-nav, .btn-dark, .ornament-heading span {
+    animation: none !important;
+  }
+  .category-card, .product-card { transition: none !important; }
+}
