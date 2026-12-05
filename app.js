@@ -62,9 +62,13 @@ function renderProducts(){
  const q=$("#search").value.toLowerCase(),cat=$("#category-filter").value,sort=$("#sort").value;
  let list=products.filter(p=>{
   const matchesQuery=!q||[p.name,p.brand,p.category,p.sku].join(" ").toLowerCase().includes(q);
-  const mainCategory=categoryCatalog.find(c=>c.id===p.category_id)?.name;
+  const mainCategory=categoryCatalog.find(c=>String(c.id)===String(p.category_id));
   const legacyCategories=String(p.category||"").split("|").map(x=>x.trim()).filter(Boolean);
-  const matchesCategory=!cat||(cat==="__promotions__"?(Number(p.promo_price)>0||(!p.promo_price&&promoIsActive())):(mainCategory===cat||legacyCategories.includes(cat)));
+  let matchesCategory=!cat;
+  if(cat==="__promotions__")matchesCategory=Number(p.promo_price)>0||(!p.promo_price&&promoIsActive());
+  else if(cat.startsWith("sub:"))matchesCategory=String(p.subcategory_id||"")===cat.slice(4);
+  else if(cat.startsWith("cat:")){const id=cat.slice(4),selected=categoryCatalog.find(c=>String(c.id)===id);matchesCategory=String(p.category_id||"")===id||!!(selected&&legacyCategories.includes(selected.name));}
+  else if(cat)matchesCategory=(mainCategory?.name===cat)||legacyCategories.includes(cat);
   return matchesQuery&&matchesCategory;
  });
  if(sort==="featured")list.sort((a,b)=>Number(!!b.is_featured)-Number(!!a.is_featured)||(Number(a.featured_sort)||0)-(Number(b.featured_sort)||0));
