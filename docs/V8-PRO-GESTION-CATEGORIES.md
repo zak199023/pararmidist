@@ -31,6 +31,8 @@ La suppression des catégories principales est bloquée :
 - la politique RLS « Admins can delete categories » est retirée ;
 - un déclencheur PostgreSQL refuse aussi une suppression directe via l'API, y compris pour un appel qui contournerait RLS.
 
+Une sous-catégorie utilisée par un produit ne peut pas non plus être supprimée directement en base : un déclencheur PostgreSQL vérifie les références dans `public.products` et bloque l'opération. Cette protection complète le contrôle déjà présent dans l'interface d'administration.
+
 Pour retirer une catégorie de la boutique, l'administrateur la désactive. Les catégories et les associations produits restent en base.
 
 Une sous-catégorie ne peut être supprimée depuis l'interface que si aucun produit ne lui est associé. La clé étrangère existante reste une seconde protection.
@@ -45,6 +47,8 @@ La migration :
 - initialise un ordre déterministe pour les lignes historiques ;
 - ajoute des index d'affichage ;
 - bloque la suppression des catégories principales ;
+- bloque au niveau PostgreSQL la suppression d'une sous-catégorie encore utilisée par un produit ;
+- vérifie aussi les colonnes `created_at` nécessaires à l'initialisation de l'ordre avant de commencer les modifications ;
 - ne réécrit aucune ligne produits lors d'un renommage : la boutique affiche les libellés depuis les relations category_id et subcategory_id.
 
 Elle ne supprime aucune table, ligne, commande, photo ou relation de produit. Elle ne touche pas aux données Storage, Auth, promotions ou commandes.
