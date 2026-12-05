@@ -111,21 +111,8 @@ Deno.serve(async (req) => {
       return json({ error: "Un produit du panier est introuvable." }, 400);
     }
 
-    const { data: campaign, error: campaignError } = await admin
-      .from("promotion_settings")
-      .select("active,discount_rate,starts_at,ends_at")
-      .eq("id", 1)
-      .maybeSingle();
-    if (campaignError) throw campaignError;
-
-    const now = Date.now();
-    const campaignActive = !!campaign?.active &&
-      (!campaign.starts_at || now >= new Date(campaign.starts_at).getTime()) &&
-      (!campaign.ends_at || now <= new Date(campaign.ends_at).getTime());
-    const rawCampaignRate = campaignActive ? Number(campaign.discount_rate || 0) : 0;
-    const campaignRate = Number.isFinite(rawCampaignRate)
-      ? Math.max(0, Math.min(90, rawCampaignRate))
-      : 0;
+    // Aucune remise générale automatique. Les promotions individuelles promo_price restent prises en compte.
+    const campaignRate = 0;
 
     let subtotalBeforeDiscount = 0;
     let discountAmount = 0;
