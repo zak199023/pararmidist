@@ -282,7 +282,8 @@ async function loadAdminData(){
  if(ordersRes.error||productsResult.error){$("#admin-workspace").innerHTML=`<div class="admin-error">Impossible de charger les données : ${esc(ordersRes.error?.message||productsResult.error?.message||'Erreur Supabase')}. Vérifiez les tables orders et products ainsi que les droits Supabase.</div>`;return}
  adminOrders=ordersRes.data||[];
  adminProducts=productsResult.data||[];
- if(profilesRes.error)console.warn("Profils clients non chargés ; affichage des clients issus des commandes uniquement :",profilesRes.error.message);\n adminCustomers=buildCustomerDirectoryFromOrders(adminOrders,profilesRes.data||[]);
+ if(profilesRes.error)console.warn("Profils clients non chargés ; affichage des clients issus des commandes uniquement :",profilesRes.error.message);
+ adminCustomers=buildCustomerDirectoryFromOrders(adminOrders,profilesRes.data||[]);
  adminPromo=promoRes.data||null;adminPromoError=promoRes.error?.message||null;
  adminCategoryError=categoriesRes.error?.message||subcategoriesRes.error?.message||null;
  adminCategories=(categoriesRes.data||[]).slice().sort(sortByDisplayOrder);
