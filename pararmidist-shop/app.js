@@ -51,18 +51,29 @@ function populateCategoryFilter(){
  select.innerHTML=html;
  if(Array.from(select.options).some(o=>o.value===current))select.value=current;
 }
+async function fetchAllRows(queryFactory,pageSize=1000){
+ const rows=[];
+ for(let from=0;;from+=pageSize){
+  const {data,error}=await queryFactory().range(from,from+pageSize-1);
+  if(error)throw error;
+  const page=data||[];rows.push(...page);
+  if(page.length<pageSize)break;
+ }
+ return rows;
+}
 async function loadProducts(){
  if(db){
-  const [productsRes,categoriesRes,subcategoriesRes,shippingRes]=await Promise.all([
-   db.from('products').select('*').eq('published',true).order('created_at',{ascending:false}),
+  let allProducts=[];
+  const [productsResult,categoriesRes,subcategoriesRes,shippingRes]=await Promise.all([
+   fetchAllRows(()=>db.from('products').select('*').eq('published',true).order('created_at',{ascending:false}).order('id',{ascending:true})).then(data=>({data,error:null})).catch(error=>({data:null,error})),
    db.from('categories').select('*'),
    db.from('subcategories').select('*'),
    db.from('shipping_rates').select('city,shipping_fee').eq('is_active',true)
   ]);
   if(categoriesRes.error){console.warn('Catégories non chargées :',categoriesRes.error.message);categoryCatalog=[]}
   else categoryCatalog=(categoriesRes.data||[]).filter(x=>x.is_active!==false).sort(sortByDisplayOrder);
-  if(productsRes.error){console.error(productsRes.error);toast('Impossible de charger le catalogue.');products=[]}
-  else products=(productsRes.data||[]).filter(p=>categoryCatalog.some(c=>String(c.id)===String(p.category_id)||String(p.category||"").split("|").map(x=>x.trim()).includes(c.name)));
+  if(productsResult.error){console.error(productsResult.error);toast('Impossible de charger le catalogue.');products=[]}
+  else {allProducts=productsResult.data||[];products=allProducts.filter(p=>categoryCatalog.some(c=>String(c.id)===String(p.category_id)||String(p.category||"").split("|").map(x=>x.trim()).includes(c.name)));}
   if(subcategoriesRes.error){console.warn('Sous-catégories non chargées :',subcategoriesRes.error.message);subcategoryCatalog=[]}
   else subcategoryCatalog=(subcategoriesRes.data||[]).filter(x=>x.is_active!==false&&categoryCatalog.some(c=>String(c.id)===String(x.category_id))).sort(sortByDisplayOrder);
   if(shippingRes.error){console.warn('Tarifs de livraison non chargés :',shippingRes.error.message);shippingRates=[]}else shippingRates=shippingRes.data||[];
@@ -218,18 +229,41 @@ function adminDashboard(){
  $("#admin-logout").onclick=async()=>{await db.auth.signOut();isAdmin=false;$("#admin-modal").classList.remove("admin-modal-wide");adminLogin()};
  loadAdminData();
 }
+function buildCustomerDirectoryFromOrders(orders){
+ const directory=new Map();
+ (orders||[]).forEach(order=>{
+  const phone=String(order.phone||'').replace(/\\D/g,'');
+  const email=String(order.email||'').trim().toLowerCase();
+  const fallback=[String(order.customer_name||'').trim().toLowerCase(),String(order.city||'').trim().toLowerCase()].join('|');
+  const key=phone?'phone:'+phone:email?'email:'+email:'guest:'+fallback;
+  const current=directory.get(key)||{full_name:order.customer_name||'Client',phone:order.phone||'',email:order.email||'',city:order.city||'',order_count:0,total_spent:0,last_order_at:null};
+  current.order_count+=1;
+  if(isRevenueOrder(order))current.total_spent+=Number(order.total||0);
+  if(order.created_at&&(!current.last_order_at||new Date(order.created_at)>new Date(current.last_order_at))){
+   current.last_order_at=order.created_at;
+   current.full_name=order.customer_name||current.full_name;
+   current.phone=order.phone||current.phone;
+   current.email=order.email||current.email;
+   current.city=order.city||current.city;
+  }
+  directory.set(key,current);
+ });
+ return [...directory.values()].sort((a,b)=>new Date(b.last_order_at||0)-new Date(a.last_order_at||0));
+}
 async function loadAdminData(){
  if(!db||!isAdmin)return;
- const [ordersRes,productsRes,customersRes,promoRes,categoriesRes,subcategoriesRes]=await Promise.all([
-  db.from("orders").select("*").order("created_at",{ascending:false}).limit(2000),
-  db.from("products").select("*").order("created_at",{ascending:false}).limit(1000),
-  db.from("customers").select("*").order("last_order_at",{ascending:false}).limit(5000),
+ const [ordersRes,productsResult,promoRes,categoriesRes,subcategoriesRes]=await Promise.all([
+  fetchAllRows(()=>db.from("orders").select("*").order("created_at",{ascending:false}).order("id",{ascending:true})).then(data=>({data,error:null})).catch(error=>({data:null,error})),
+  fetchAllRows(()=>db.from("products").select("*").order("created_at",{ascending:false}).order("id",{ascending:true})).then(data=>({data,error:null})).catch(error=>({data:null,error})),
   db.from("promotion_settings").select("*").eq("id",1).maybeSingle(),
   db.from("categories").select("*"),
   db.from("subcategories").select("*")
  ]);
- if(ordersRes.error||productsRes.error||customersRes.error){$("#admin-workspace").innerHTML=`<div class="admin-error">Impossible de charger les données : ${esc(ordersRes.error?.message||productsRes.error?.message||customersRes.error?.message||'Erreur Supabase')}. Vérifiez la migration professionnelle V6.</div>`;return}
- adminOrders=ordersRes.data||[];adminProducts=productsRes.data||[];adminCustomers=customersRes.data||[];adminPromo=promoRes.data||null;adminPromoError=promoRes.error?.message||null;
+ if(ordersRes.error||productsResult.error){$("#admin-workspace").innerHTML=`<div class="admin-error">Impossible de charger les données : ${esc(ordersRes.error?.message||productsResult.error?.message||'Erreur Supabase')}. Vérifiez les tables orders et products ainsi que les droits Supabase.</div>`;return}
+ adminOrders=ordersRes.data||[];
+ adminProducts=productsResult.data||[];
+ adminCustomers=buildCustomerDirectoryFromOrders(adminOrders);
+ adminPromo=promoRes.data||null;adminPromoError=promoRes.error?.message||null;
  adminCategoryError=categoriesRes.error?.message||subcategoriesRes.error?.message||null;
  adminCategories=(categoriesRes.data||[]).slice().sort(sortByDisplayOrder);
  adminSubcategories=(subcategoriesRes.data||[]).slice().sort(sortByDisplayOrder);
