@@ -79,7 +79,7 @@ Deno.serve(async (req) => {
     if (customerAddress.length < 5 || customerAddress.length > 500) {
       return json({ error: "L'adresse doit contenir entre 5 et 500 caractères." }, 400);
     }
-    if (customerEmail && (customerEmail.length > 254 || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(customerEmail))) {
+    if (customerEmail && (customerEmail.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customerEmail))) {
       return json({ error: "Veuillez saisir une adresse e-mail valide." }, 400);
     }
     if (customerNotes.length > 1000) {
