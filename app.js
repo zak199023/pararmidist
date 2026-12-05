@@ -8,6 +8,7 @@ let promoConfigLoaded = false;
 let adminOrders = [], adminProducts = [], adminCustomers = [], adminCategories = [], adminSubcategories = [], adminAds = [], adminBrands = [], adminCategoryError = null, adminPromo = null, adminPromoError = null, adminTab = "overview";
 let csvImportRows = [], csvImportFileName = "", csvValidationErrors = [];
 let advertisements = [], brands = [];
+let currentProductResults = [], mostSearchedProducts = [], lastSearchLoggedAt = 0;
 let favoriteIds = [];
 try { const savedFavorites = JSON.parse(localStorage.getItem("rmi-favorites") || "[]"); if (Array.isArray(savedFavorites)) favoriteIds = savedFavorites.map(String); } catch { favoriteIds = []; }
 const sample = [
@@ -91,6 +92,7 @@ async function loadProducts(){
  renderProducts();
  renderAdvertisements();
  renderBrands();
+ loadMostSearchedProducts();
 }
 function renderAdvertisements(){
  const section=$("#advertisement-section"),host=$("#advertisement-grid");if(!section||!host)return;
@@ -127,6 +129,7 @@ function renderProducts(){
  if(sort==="price-desc")list.sort((a,b)=>priceInfo(b).final-priceInfo(a).final);
  if(sort==="name")list.sort((a,b)=>a.name.localeCompare(b.name,"fr"));
  $("#product-total").textContent=`${list.length} produit(s)`;
+ currentProductResults=list;
  $("#products").innerHTML=list.length?list.map(renderProductCard).join(''):'<div class="empty">Aucun produit trouvé. Contactez-nous pour un conseil personnalisé.</div>';
  renderFavorites();
  renderBestSellers();
@@ -135,6 +138,27 @@ function renderBestSellers(){
  const host=$("#best-sellers-products");if(!host)return;
  const picks=products.filter(p=>p.is_featured===true||Number(p.promo_price)>0).slice().sort((x,y)=>Number(!!y.is_featured)-Number(!!x.is_featured)||(Number(y.featured_sort)||0)-(Number(x.featured_sort)||0)).slice(0,8);
  host.innerHTML=picks.length?picks.map(renderProductCard).join(''):'<div class="empty">Notre sélection spéciale arrive bientôt.</div>';
+}
+function renderMostSearchedProducts(){
+ const host=$("#most-searched-products");if(!host)return;
+ host.innerHTML=mostSearchedProducts.length?mostSearchedProducts.map(renderProductCard).join(''):'<div class="empty">Les tendances apparaîtront après les premières recherches.</div>';
+}
+async function loadMostSearchedProducts(){
+ if(!db){renderMostSearchedProducts();return}
+ const {data,error}=await db.rpc('get_most_searched_products',{p_limit:8});
+ if(error){console.warn('Tendances de recherche indisponibles :',error.message);mostSearchedProducts=[];renderMostSearchedProducts();return}
+ mostSearchedProducts=(data||[]).map(row=>{const product=products.find(p=>String(p.id)===String(row.product_id));return product?{...product,search_count:Number(row.search_count||0)}:null}).filter(Boolean);
+ renderMostSearchedProducts();
+}
+async function recordSearchResults(){
+ const query=$('#search')?.value.trim()||'';
+ if(!db||query.length<2||Date.now()-lastSearchLoggedAt<15000)return;
+ const ids=currentProductResults.slice(0,8).map(p=>p.id);
+ if(!ids.length)return;
+ lastSearchLoggedAt=Date.now();
+ const {error}=await db.from('product_search_events').insert(ids.map(product_id=>({product_id})));
+ if(error)console.warn('Statistique de recherche non enregistrée :',error.message);
+ else await loadMostSearchedProducts();
 }
 function isFavorite(id){return favoriteIds.includes(String(id))}
 function toggleFavorite(id){
@@ -680,7 +704,7 @@ document.addEventListener("click",async e=>{
  const del=e.target.closest("[data-delete]");if(del&&db&&isAdmin){if(confirm("Supprimer ce produit ?")){const {error}=await db.from("products").delete().eq("id",del.dataset.delete);if(error)toast(error.message);else{await loadProducts();await loadAdminData();adminTab="products";renderAdminTab();toast("Produit supprimé.")}}}
  const cat=e.target.closest("[data-category]");if(cat){const raw=cat.dataset.category;const match=adminCategories.find(c=>slugifyCategory(c.name)===slugifyCategory(raw))||categoryCatalog.find(c=>slugifyCategory(c.name)===slugifyCategory(raw))||(String(raw).toLowerCase().includes("maman")||String(raw).toLowerCase().includes("bébé")?categoryCatalog.find(c=>/maman|bébé/i.test(c.name)):null);$("#category-filter").value=match?"cat:"+match.id:raw;renderProducts();$("#boutique").scrollIntoView()}
 });
-$("#search").addEventListener("input",renderProducts);$("#category-filter").addEventListener("change",renderProducts);$("#sort").addEventListener("change",renderProducts);
+$("#search").addEventListener("input",renderProducts);$("#search").addEventListener("keydown",e=>{if(e.key==="Enter"){recordSearchResults();$("#boutique").scrollIntoView({behavior:"smooth"})}});$("#search-submit").addEventListener("click",recordSearchResults);$("#category-filter").addEventListener("change",renderProducts);$("#sort").addEventListener("change",renderProducts);
 $("#cart-open").onclick=()=>drawer(true);$("#account-open").onclick=async()=>{await refreshAuth();$("#account-modal").classList.add("open");$("#account-backdrop").classList.add("open");accountPanel()};$("#account-backdrop").onclick=()=>{$("#account-modal").classList.remove("open");$("#account-backdrop").classList.remove("open")};$("#account-close").onclick=()=>{$("#account-modal").classList.remove("open");$("#account-backdrop").classList.remove("open")};$("#drawer-backdrop").onclick=()=>drawer(false);document.querySelectorAll("[data-close]").forEach(x=>x.onclick=()=>drawer(false));
 $("#checkout").onclick=startWebsiteOrder;$("#c-city").addEventListener("input",renderCheckoutPriceSummary);$("#admin-open").onclick=()=>{modal(true);adminLogin()};$("#modal-backdrop").onclick=()=>modal(false);document.querySelectorAll("[data-modal-close]").forEach(x=>x.onclick=()=>modal(false));
 $("#menu-toggle").onclick=()=>$("#main-nav").classList.toggle("show");document.querySelectorAll("#main-nav a").forEach(a=>a.onclick=()=>$("#main-nav").classList.remove("show"));
