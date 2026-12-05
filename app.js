@@ -7,6 +7,8 @@ let promoConfig = {active:false, discount_rate:5, starts_at:null, ends_at:null};
 let promoConfigLoaded = false;
 let adminOrders = [], adminProducts = [], adminCustomers = [], adminCategories = [], adminSubcategories = [], adminCategoryError = null, adminPromo = null, adminPromoError = null, adminTab = "overview";
 let csvImportRows = [], csvImportFileName = "", csvValidationErrors = [];
+let favoriteIds = [];
+try { const savedFavorites = JSON.parse(localStorage.getItem("rmi-favorites") || "[]"); if (Array.isArray(savedFavorites)) favoriteIds = savedFavorites.map(String); } catch { favoriteIds = []; }
 const sample = [
  {id:"demo-1",name:"Sérum éclat visage",brand:"Sélection beauté",category:"Cosmétiques & Beauté",description:"Un essentiel pour compléter votre routine beauté.",price:189,promo_price:null,image_url:"",sku:"PRD-001",published:true},
  {id:"demo-2",name:"Crème hydratante",brand:"Soin quotidien",category:"Soins dermatologiques",description:"Une texture confortable pour le soin quotidien.",price:145,promo_price:129,image_url:"",sku:"PRD-002",published:true},
@@ -106,7 +108,25 @@ function renderProducts(){
  if(sort==="price-desc")list.sort((a,b)=>priceInfo(b).final-priceInfo(a).final);
  if(sort==="name")list.sort((a,b)=>a.name.localeCompare(b.name,"fr"));
  $("#product-total").textContent=`${list.length} produit(s)`;
- $("#products").innerHTML=list.length?list.map(p=>{const pi=priceInfo(p);return `<article class="product-card"><div class="product-image">${p.image_url?`<img src="${esc(p.image_url)}" alt="${esc(p.name)}" loading="lazy">`:`<div class="product-placeholder">✿</div>`}</div><div class="product-info"><div class="product-brand">${esc(p.brand||"Rmi-Dist")}</div><div class="product-name">${esc(p.name)}</div><div class="product-meta">${esc(productCategoryLabel(p))}</div><div class="product-buy"><div class="price">${money(pi.base)} ${(pi.hasProductPromo||pi.automaticDiscount)&&pi.compareAt>pi.base?`<span class="price-discount-note">−${Math.round((1-pi.base/pi.compareAt)*100)}%</span>`:pi.rate?`<span class="price-discount-note">−${pi.rate}% au panier</span>`:""} ${(pi.hasProductPromo||pi.automaticDiscount)&&pi.compareAt>pi.base?`<span class="old-price">${money(pi.compareAt)}</span>`:""} ${pi.rate&&(pi.hasProductPromo||pi.automaticDiscount)?`<span class="price-discount-note">−${pi.rate}% supplémentaire au panier</span>`:""} </div><button class="mini-btn" data-add="${esc(p.id)}">Ajouter +</button></div></div></article>`}).join(''):'<div class="empty">Aucun produit trouvé. Contactez-nous pour un conseil personnalisé.</div>';
+ $("#products").innerHTML=list.length?list.map(renderProductCard).join(''):'<div class="empty">Aucun produit trouvé. Contactez-nous pour un conseil personnalisé.</div>';
+ renderFavorites();
+}
+function isFavorite(id){return favoriteIds.includes(String(id))}
+function toggleFavorite(id){
+ const key=String(id);
+ favoriteIds=isFavorite(key)?favoriteIds.filter(x=>x!==key):[...favoriteIds,key];
+ localStorage.setItem("rmi-favorites",JSON.stringify(favoriteIds));
+ renderProducts();
+ toast(isFavorite(key)?"Produit ajouté aux favoris.":"Produit retiré des favoris.");
+}
+function renderFavorites(){
+ const host=$("#favorites-products");if(!host)return;
+ const selected=products.filter(p=>isFavorite(p.id));
+ host.innerHTML=selected.length?selected.map(renderProductCard).join(''):'<div class="empty">Ajoutez vos produits préférés avec le cœur pour les retrouver ici.</div>';
+}
+function renderProductCard(p){
+ const pi=priceInfo(p),favorite=isFavorite(p.id);
+ return `<article class="product-card"><div class="product-image">${p.image_url?`<img src="${esc(p.image_url)}" alt="${esc(p.name)}" loading="lazy">`:`<div class="product-placeholder">✿</div>`}<button type="button" class="favorite-toggle ${favorite?'is-active':''}" data-favorite="${esc(p.id)}" aria-pressed="${favorite?'true':'false'}" aria-label="${favorite?'Retirer des favoris':'Ajouter aux favoris'}" title="${favorite?'Retirer des favoris':'Ajouter aux favoris'}">${favorite?'♥':'♡'}</button></div><div class="product-info"><div class="product-brand">${esc(p.brand||"Rmi-Dist")}</div><div class="product-name">${esc(p.name)}</div><div class="product-meta">${esc(productCategoryLabel(p))}</div><div class="product-buy"><div class="price">${money(pi.base)} ${(pi.hasProductPromo||pi.automaticDiscount)&&pi.compareAt>pi.base?`<span class="price-discount-note">−${Math.round((1-pi.base/pi.compareAt)*100)}%</span>`:pi.rate?`<span class="price-discount-note">−${pi.rate}% au panier</span>`:""} ${(pi.hasProductPromo||pi.automaticDiscount)&&pi.compareAt>pi.base?`<span class="old-price">${money(pi.compareAt)}</span>`:""} ${pi.rate&&(pi.hasProductPromo||pi.automaticDiscount)?`<span class="price-discount-note">−${pi.rate}% supplémentaire au panier</span>`:""} </div><button class="mini-btn" data-add="${esc(p.id)}">Ajouter +</button></div></div></article>`;
 }
 function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function saveCart(){localStorage.setItem("prd-cart",JSON.stringify(cart));renderCart()}
@@ -546,6 +566,7 @@ document.addEventListener('change',async e=>{
 });
 document.addEventListener("click",async e=>{
  if(e.target.closest("#place-order")){await submitOrder();return}
+ const favorite=e.target.closest("[data-favorite]");if(favorite){toggleFavorite(favorite.dataset.favorite);return}
   if(db&&isAdmin&&await handleCategoryAdminClick(e))return;
  const printBtn=e.target.closest('[data-print-order]');
  if(printBtn){const order=adminOrders.find(o=>String(o.id)===printBtn.dataset.printOrder);if(order)printOrder(order);return}
