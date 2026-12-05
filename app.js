@@ -229,13 +229,20 @@ function adminDashboard(){
  $("#admin-logout").onclick=async()=>{await db.auth.signOut();isAdmin=false;$("#admin-modal").classList.remove("admin-modal-wide");adminLogin()};
  loadAdminData();
 }
-function buildCustomerDirectoryFromOrders(orders){
- const directory=new Map();
+function buildCustomerDirectoryFromOrders(orders,profiles=[]){
+ const directory=new Map(),aliases=new Map();
+ const remember=(key,row)=>{
+  directory.set(key,row);
+  const phone=String(row.phone||'').replace(/\D/g,'');
+  const email=String(row.email||'').trim().toLowerCase();
+  if(phone)aliases.set('phone:'+phone,key);
+  if(email)aliases.set('email:'+email,key);
+ };
  (orders||[]).forEach(order=>{
   const phone=String(order.phone||'').replace(/\D/g,'');
   const email=String(order.email||'').trim().toLowerCase();
   const fallback=[String(order.customer_name||'').trim().toLowerCase(),String(order.city||'').trim().toLowerCase()].join('|');
-  const key=phone?'phone:'+phone:email?'email:'+email:'guest:'+fallback;
+  const key=(phone&&aliases.get('phone:'+phone))||(email&&aliases.get('email:'+email))||(phone?'phone:'+phone:email?'email:'+email:'guest:'+fallback);
   const current=directory.get(key)||{full_name:order.customer_name||'Client',phone:order.phone||'',email:order.email||'',city:order.city||'',order_count:0,total_spent:0,last_order_at:null};
   current.order_count+=1;
   if(isRevenueOrder(order))current.total_spent+=Number(order.total||0);
@@ -246,23 +253,36 @@ function buildCustomerDirectoryFromOrders(orders){
    current.email=order.email||current.email;
    current.city=order.city||current.city;
   }
-  directory.set(key,current);
+  remember(key,current);
+ });
+ (profiles||[]).forEach(profile=>{
+  if(String(profile.role||'').toLowerCase()==='admin')return;
+  const phone=String(profile.phone||'').replace(/\D/g,'');
+  const email=String(profile.email||'').trim().toLowerCase();
+  const key=(phone&&aliases.get('phone:'+phone))||(email&&aliases.get('email:'+email))||(phone?'phone:'+phone:email?'email:'+email:'profile:'+(profile.id||Math.random()));
+  const current=directory.get(key)||{full_name:'Client',phone:'',email:'',city:'',order_count:0,total_spent:0,last_order_at:null};
+  current.full_name=profile.full_name||profile.name||current.full_name;
+  current.phone=profile.phone||current.phone;
+  current.email=profile.email||current.email;
+  current.city=profile.city||current.city;
+  remember(key,current);
  });
  return [...directory.values()].sort((a,b)=>new Date(b.last_order_at||0)-new Date(a.last_order_at||0));
 }
 async function loadAdminData(){
  if(!db||!isAdmin)return;
- const [ordersRes,productsResult,promoRes,categoriesRes,subcategoriesRes]=await Promise.all([
+ const [ordersRes,productsResult,promoRes,categoriesRes,subcategoriesRes,profilesRes]=await Promise.all([
   fetchAllRows(()=>db.from("orders").select("*").order("created_at",{ascending:false}).order("id",{ascending:true})).then(data=>({data,error:null})).catch(error=>({data:null,error})),
   fetchAllRows(()=>db.from("products").select("*").order("created_at",{ascending:false}).order("id",{ascending:true})).then(data=>({data,error:null})).catch(error=>({data:null,error})),
   db.from("promotion_settings").select("*").eq("id",1).maybeSingle(),
   db.from("categories").select("*"),
-  db.from("subcategories").select("*")
+  db.from("subcategories").select("*"),
+  db.from("profiles").select("*")
  ]);
  if(ordersRes.error||productsResult.error){$("#admin-workspace").innerHTML=`<div class="admin-error">Impossible de charger les données : ${esc(ordersRes.error?.message||productsResult.error?.message||'Erreur Supabase')}. Vérifiez les tables orders et products ainsi que les droits Supabase.</div>`;return}
  adminOrders=ordersRes.data||[];
  adminProducts=productsResult.data||[];
- adminCustomers=buildCustomerDirectoryFromOrders(adminOrders);
+ if(profilesRes.error)console.warn("Profils clients non chargés ; affichage des clients issus des commandes uniquement :",profilesRes.error.message);\n adminCustomers=buildCustomerDirectoryFromOrders(adminOrders,profilesRes.data||[]);
  adminPromo=promoRes.data||null;adminPromoError=promoRes.error?.message||null;
  adminCategoryError=categoriesRes.error?.message||subcategoriesRes.error?.message||null;
  adminCategories=(categoriesRes.data||[]).slice().sort(sortByDisplayOrder);
