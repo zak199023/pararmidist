@@ -64,11 +64,14 @@ Il ne faut donc pas inventer un ancien prix pour afficher artificiellement une r
 ## Boutique — améliorations de l'interface
 - Une section « Mes favoris » a été ajoutée, avec cœur sur chaque fiche produit et sauvegarde locale dans le navigateur.
 - Une section « Meilleures ventes & promotions » affiche les produits marqués en vedette et les produits avec prix promotionnel.
-- Ces deux ajouts ont été contrôlés par analyse syntaxique JavaScript ; un test visuel navigateur reste à faire.
+- Les publicités actives sont chargées depuis Supabase et affichées dans une grille responsive à plusieurs tailles ; les 6 annonces existantes ont une image.
+- Les 50 marques sont affichées ; 3 disposent actuellement d'un logo et les autres apparaissent sous forme de nom.
+- L'administration comporte maintenant des onglets pour créer, modifier, activer/désactiver et supprimer les publicités et les marques.
+- La section « Les plus recherchés » enregistre uniquement les identifiants des produits affichés après une recherche (pas le texte saisi ni l'identité du visiteur). Une fonction renvoie uniquement les statistiques agrégées de popularité. Les événements bruts ne sont pas lisibles par les visiteurs.
 
 ## Ce qui reste à faire
 1. Créer/inviter le compte administrateur dans le projet cible et lui attribuer le rôle après vérification.
-2. Tester l'inscription, la connexion admin, le catalogue, les favoris, la sélection vedette et l'import CSV.
+2. Tester l'inscription, la connexion admin, le catalogue, les favoris, les tendances de recherche, les publicités, les marques, la sélection vedette et l'import CSV.
 3. Tester la commande et l'annulation depuis un navigateur avec la fonction Edge déployée.
 4. Vérifier les données d'origine du prix barré pour les produits non encore en mode automatique.
 5. Créer et déployer le site Netlify.
