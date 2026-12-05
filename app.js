@@ -556,7 +556,7 @@ function renderBrandAdmin(){
  });
  host.innerHTML=html;
 }
-function validOptionalHttpUrl(value){return !value||/^https?:\\/\\//i.test(value)}
+function validOptionalHttpUrl(value){return !value||/^https?:\/\//i.test(value)}
 async function handleMarketingAdminClick(e){
  let el=e.target.closest('[data-ad-create]');
  if(el){
