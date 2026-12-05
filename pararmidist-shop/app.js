@@ -24,8 +24,8 @@ function promoIsActive(){
 function priceInfo(p){
  const hasProductPromo=p.promo_price!==null&&p.promo_price!==undefined&&Number(p.promo_price)>0;
  const base=hasProductPromo?Number(p.promo_price):Number(p.price);
- const rate=(!hasProductPromo&&promoIsActive())?Number(promoConfig.discount_rate||0):0;
- const final=Math.round((base*(1-rate/100)+Number.EPSILON)*100)/100;
+ const rate=0; // Pas de remise générale automatique.
+ const final=Math.round((base+Number.EPSILON)*100)/100;
  return {base,final,rate,hasProductPromo,compareAt:Number(p.price),saving:Math.round((base-final+Number.EPSILON)*100)/100};
 }
 async function loadPromoConfig(){
