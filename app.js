@@ -1,5 +1,5 @@
 /* Rmi-Dist storefront. Configure Supabase in this file before launch. */
-const CONFIG = { supabaseUrl: "https://hzosrdvaajjfenbzjxhg.supabase.co", supabaseAnonKey: "sb_publishable_AF7DhI63sGlRQXtnGZ3l-w_9EBLu1yQ", whatsapp: "212660622369" };
+const CONFIG = { supabaseUrl: "https://mtvejafjdxitkcwfswux.supabase.co", supabaseAnonKey: "sb_publishable_K60sK8GOtg9k32fTvfkyzg_u2X29z-L", whatsapp: "212660622369" };
 const money = n => new Intl.NumberFormat("fr-MA",{style:"currency",currency:"MAD"}).format(Number(n||0));
 const $ = s => document.querySelector(s);
 let db = null, products = [], categoryCatalog = [], subcategoryCatalog = [], shippingRates = [], cart = JSON.parse(localStorage.getItem("prd-cart")||"[]"), isAdmin = false;
@@ -418,7 +418,7 @@ function downloadProductCSVTemplate(){
 }
 function csvRowToProduct(r){
  const name=r.name||'',categoryInput=(r.category||'').split('|')[0].trim(),priceRaw=r.price??'';const price=Number(priceRaw);
- if(!name||!categoryInput||priceRaw===''||!Number.isFinite(price)||price<0)throw new Error('Nom, catégorie et prix valide sont obligatoires.');
+ if(!name||!categoryInput||priceRaw===''||!Number.isFinite(price)||price<=0)throw new Error('Nom, catégorie et prix valide sont obligatoires.');
  const categoryRecord=adminCategories.find(c=>c.is_active!==false&&slugifyCategory(c.name)===slugifyCategory(categoryInput));
  if(!categoryRecord)throw new Error('Catégorie inconnue ou inactive : '+categoryInput+'. Créez-la ou activez-la dans Administration > Catégories.');
  const subcategoryInput=(r.subcategory||'').trim();
