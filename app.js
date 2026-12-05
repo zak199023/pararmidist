@@ -94,7 +94,8 @@ async function loadProducts(){
 }
 function renderAdvertisements(){
  const section=$("#advertisement-section"),host=$("#advertisement-grid");if(!section||!host)return;
- const active=advertisements.slice(0,8);
+ const now=Date.now();
+ const active=advertisements.filter(ad=>ad.is_active!==false&&(!ad.starts_at||now>=new Date(ad.starts_at).getTime())&&(!ad.ends_at||now<=new Date(ad.ends_at).getTime())).slice(0,8);
  section.hidden=!active.length;
  host.innerHTML=active.map((ad,i)=>`<a class="advertisement-card ad-size-${i%4}" href="${esc(ad.link_url||"#boutique")}" ${ad.link_url?'target="_blank" rel="noopener noreferrer"':''}><img src="${esc(ad.image_url||"")}" alt="${esc(ad.title)}" loading="lazy"><span class="advertisement-shade"></span><span class="advertisement-copy"><small>RMI-DIST · OFFRE</small><b>${esc(ad.title)}</b>${ad.body?`<span>${esc(ad.body)}</span>`:""}<em>${esc(ad.button_label||"Découvrir")}</em></span></a>`).join('');
 }
