@@ -69,7 +69,7 @@ async function fetchAllRows(queryFactory,pageSize=1000){
 async function loadProducts(){
  if(db){
   let allProducts=[];
-  const [productsResult,categoriesRes,subcategoriesRes,shippingRes]=await Promise.all([
+  const [productsResult,categoriesRes,subcategoriesRes,shippingRes,adsRes,brandsRes]=await Promise.all([
    fetchAllRows(()=>db.from('products').select('*').eq('published',true).order('created_at',{ascending:false}).order('id',{ascending:true})).then(data=>({data,error:null})).catch(error=>({data:null,error})),
    db.from('categories').select('*'),
    db.from('subcategories').select('*'),
