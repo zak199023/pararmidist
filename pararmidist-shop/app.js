@@ -2,10 +2,10 @@
 const CONFIG = { supabaseUrl: "https://hzosrdvaajjfenbzjxhg.supabase.co", supabaseAnonKey: "sb_publishable_AF7DhI63sGlRQXtnGZ3l-w_9EBLu1yQ", whatsapp: "212660622369" };
 const money = n => new Intl.NumberFormat("fr-MA",{style:"currency",currency:"MAD"}).format(Number(n||0));
 const $ = s => document.querySelector(s);
-let db = null, products = [], categoryCatalog = [], shippingRates = [], cart = JSON.parse(localStorage.getItem("prd-cart")||"[]"), isAdmin = false;
+let db = null, products = [], categoryCatalog = [], subcategoryCatalog = [], shippingRates = [], cart = JSON.parse(localStorage.getItem("prd-cart")||"[]"), isAdmin = false;
 let promoConfig = {active:false, discount_rate:5, starts_at:null, ends_at:null};
 let promoConfigLoaded = false;
-let adminOrders = [], adminProducts = [], adminCustomers = [], adminPromo = null, adminPromoError = null, adminTab = "overview";
+let adminOrders = [], adminProducts = [], adminCustomers = [], adminCategories = [], adminSubcategories = [], adminCategoryError = null, adminPromo = null, adminPromoError = null, adminTab = "overview";
 let csvImportRows = [], csvImportFileName = "", csvValidationErrors = [];
 const sample = [
  {id:"demo-1",name:"Sérum éclat visage",brand:"Sélection beauté",category:"Cosmétiques & Beauté",description:"Un essentiel pour compléter votre routine beauté.",price:189,promo_price:null,image_url:"",sku:"PRD-001",published:true},
@@ -33,38 +33,58 @@ async function loadPromoConfig(){
  const {data,error}=await db.from("promotion_settings").select("active,discount_rate,starts_at,ends_at").eq("id",1).maybeSingle();
  if(!error&&data){promoConfig=data;promoConfigLoaded=true}else{promoConfig={active:false,discount_rate:5,starts_at:null,ends_at:null};promoConfigLoaded=false;if(error)console.warn("Paramètres promotionnels non chargés :",error.message)}
 }
+function sortByDisplayOrder(a,b){
+ return Number(a.sort_order||0)-Number(b.sort_order||0)||String(a.name||'').localeCompare(String(b.name||''),'fr');
+}
 function populateCategoryFilter(){
- const select=$("#category-filter");
- if(!select||!categoryCatalog.length)return;
+ const select=$('#category-filter');if(!select)return;
  const current=select.value;
- const available=categoryCatalog.filter(c=>c.name!=="Promotions");
- select.innerHTML='<option value="">Toutes les catégories</option>'+available.map(c=>`<option value="${esc(c.name)}">${esc(c.name)}</option>`).join("")+'<option value="__promotions__">Promotions</option>';
- if([...select.options].some(o=>o.value===current))select.value=current;
+ let html='<option value="">Toutes les catégories</option>';
+ categoryCatalog.slice().sort(sortByDisplayOrder).forEach(category=>{
+  const children=subcategoryCatalog.filter(x=>String(x.category_id)===String(category.id)).slice().sort(sortByDisplayOrder);
+  html+='<optgroup label="'+esc(category.name)+'">';
+  html+='<option value="cat:'+esc(category.id)+'">'+esc(category.name)+' — Tous les produits</option>';
+  children.forEach(sub=>{html+='<option value="sub:'+esc(sub.id)+'">'+esc(sub.name)+'</option>'});
+  html+='</optgroup>';
+ });
+ html+='<option value="__promotions__">Promotions</option>';
+ select.innerHTML=html;
+ if(Array.from(select.options).some(o=>o.value===current))select.value=current;
 }
 async function loadProducts(){
  if(db){
-  const [productsRes,categoriesRes,shippingRes]=await Promise.all([
-   db.from("products").select("*").eq("published",true).order("created_at",{ascending:false}),
-   db.from("categories").select("id,name").order("name"),
-   db.from("shipping_rates").select("city,shipping_fee").eq("is_active",true)
+  const [productsRes,categoriesRes,subcategoriesRes,shippingRes]=await Promise.all([
+   db.from('products').select('*').eq('published',true).order('created_at',{ascending:false}),
+   db.from('categories').select('*'),
+   db.from('subcategories').select('*'),
+   db.from('shipping_rates').select('city,shipping_fee').eq('is_active',true)
   ]);
-  if(productsRes.error){console.error(productsRes.error);toast("Impossible de charger le catalogue.");products=[]}
-  else products=productsRes.data||[];
-  if(categoriesRes.error){console.warn("Catégories non chargées :",categoriesRes.error.message);categoryCatalog=[]}
-  else categoryCatalog=categoriesRes.data||[];
-  if(shippingRes.error){console.warn("Tarifs de livraison non chargés :",shippingRes.error.message);shippingRates=[]}
-  else shippingRates=shippingRes.data||[];
+  if(productsRes.error){console.error(productsRes.error);toast('Impossible de charger le catalogue.');products=[]}else products=productsRes.data||[];
+  if(categoriesRes.error){console.warn('Catégories non chargées :',categoriesRes.error.message);categoryCatalog=[]}
+  else categoryCatalog=(categoriesRes.data||[]).filter(x=>x.is_active!==false).sort(sortByDisplayOrder);
+  if(subcategoriesRes.error){console.warn('Sous-catégories non chargées :',subcategoriesRes.error.message);subcategoryCatalog=[]}
+  else subcategoryCatalog=(subcategoriesRes.data||[]).filter(x=>x.is_active!==false&&categoryCatalog.some(c=>String(c.id)===String(x.category_id))).sort(sortByDisplayOrder);
+  if(shippingRes.error){console.warn('Tarifs de livraison non chargés :',shippingRes.error.message);shippingRates=[]}else shippingRates=shippingRes.data||[];
   populateCategoryFilter();
  }else products=sample;
  renderProducts();
+}
+function productCategoryLabel(product){
+ const main=categoryCatalog.find(c=>String(c.id)===String(product.category_id));
+ const sub=subcategoryCatalog.find(x=>String(x.id)===String(product.subcategory_id));
+ return [main?.name||product.category,sub?.name].filter(Boolean).join(' › ');
 }
 function renderProducts(){
  const q=$("#search").value.toLowerCase(),cat=$("#category-filter").value,sort=$("#sort").value;
  let list=products.filter(p=>{
   const matchesQuery=!q||[p.name,p.brand,p.category,p.sku].join(" ").toLowerCase().includes(q);
-  const mainCategory=categoryCatalog.find(c=>c.id===p.category_id)?.name;
+  const mainCategory=categoryCatalog.find(c=>String(c.id)===String(p.category_id));
   const legacyCategories=String(p.category||"").split("|").map(x=>x.trim()).filter(Boolean);
-  const matchesCategory=!cat||(cat==="__promotions__"?(Number(p.promo_price)>0||(!p.promo_price&&promoIsActive())):(mainCategory===cat||legacyCategories.includes(cat)));
+  let matchesCategory=!cat;
+  if(cat==="__promotions__")matchesCategory=Number(p.promo_price)>0||(!p.promo_price&&promoIsActive());
+  else if(cat.startsWith("sub:"))matchesCategory=String(p.subcategory_id||"")===cat.slice(4);
+  else if(cat.startsWith("cat:")){const id=cat.slice(4),selected=categoryCatalog.find(c=>String(c.id)===id);matchesCategory=String(p.category_id||"")===id||!!(selected&&legacyCategories.includes(selected.name));}
+  else if(cat)matchesCategory=(mainCategory?.name===cat)||legacyCategories.includes(cat);
   return matchesQuery&&matchesCategory;
  });
  if(sort==="featured")list.sort((a,b)=>Number(!!b.is_featured)-Number(!!a.is_featured)||(Number(a.featured_sort)||0)-(Number(b.featured_sort)||0));
@@ -72,7 +92,7 @@ function renderProducts(){
  if(sort==="price-desc")list.sort((a,b)=>priceInfo(b).final-priceInfo(a).final);
  if(sort==="name")list.sort((a,b)=>a.name.localeCompare(b.name,"fr"));
  $("#product-total").textContent=`${list.length} produit(s)`;
- $("#products").innerHTML=list.length?list.map(p=>{const pi=priceInfo(p);return `<article class="product-card"><div class="product-image">${p.image_url?`<img src="${esc(p.image_url)}" alt="${esc(p.name)}" loading="lazy">`:`<div class="product-placeholder">✿</div>`}</div><div class="product-info"><div class="product-brand">${esc(p.brand||"Rmi-Dist")}</div><div class="product-name">${esc(p.name)}</div><div class="product-meta">${esc(p.category||"")}</div><div class="product-buy"><div class="price">${money(pi.base)} ${pi.hasProductPromo&&pi.compareAt>pi.base?`<span class="price-discount-note">−${Math.round((1-pi.base/pi.compareAt)*100)}%</span>`:pi.rate?`<span class="price-discount-note">−${pi.rate}% au panier</span>`:""} ${pi.hasProductPromo&&pi.compareAt>pi.base?`<span class="old-price">${money(pi.compareAt)}</span>`:""}</div><button class="mini-btn" data-add="${esc(p.id)}">Ajouter +</button></div></div></article>`}).join(''):'<div class="empty">Aucun produit trouvé. Contactez-nous pour un conseil personnalisé.</div>';
+ $("#products").innerHTML=list.length?list.map(p=>{const pi=priceInfo(p);return `<article class="product-card"><div class="product-image">${p.image_url?`<img src="${esc(p.image_url)}" alt="${esc(p.name)}" loading="lazy">`:`<div class="product-placeholder">✿</div>`}</div><div class="product-info"><div class="product-brand">${esc(p.brand||"Rmi-Dist")}</div><div class="product-name">${esc(p.name)}</div><div class="product-meta">${esc(productCategoryLabel(p))}</div><div class="product-buy"><div class="price">${money(pi.base)} ${pi.hasProductPromo&&pi.compareAt>pi.base?`<span class="price-discount-note">−${Math.round((1-pi.base/pi.compareAt)*100)}%</span>`:pi.rate?`<span class="price-discount-note">−${pi.rate}% au panier</span>`:""} ${pi.hasProductPromo&&pi.compareAt>pi.base?`<span class="old-price">${money(pi.compareAt)}</span>`:""}</div><button class="mini-btn" data-add="${esc(p.id)}">Ajouter +</button></div></div></article>`}).join(''):'<div class="empty">Aucun produit trouvé. Contactez-nous pour un conseil personnalisé.</div>';
 }
 function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function saveCart(){localStorage.setItem("prd-cart",JSON.stringify(cart));renderCart()}
@@ -192,23 +212,127 @@ const statusLabel=s=>({pending:"En attente",confirmed:"Confirmée",preparing:"En
 function adminDashboard(){
  adminTab="overview";
  $("#admin-modal").classList.add("admin-modal-wide");
- $("#admin-content").innerHTML=`<div class="admin-shell"><div class="admin-topline"><div><p class="eyebrow">CENTRE DE PILOTAGE</p><h3>Gestion Rmi-Dist</h3><p class="admin-hint">Vue centralisée de votre activité commerciale. Les données proviennent de Supabase.</p></div><button class="btn btn-light" id="admin-refresh">Actualiser</button></div><nav class="admin-tabs" aria-label="Navigation administration"><button data-admin-tab="overview" class="active">Vue générale</button><button data-admin-tab="orders">Commandes</button><button data-admin-tab="customers">Clients</button><button data-admin-tab="products">Produits</button><button data-admin-tab="promotion">Promotions</button><button data-admin-tab="reports">Rapports</button></nav><div id="admin-workspace"><div class="admin-loading">Chargement des données commerciales…</div></div><div class="admin-footer"><span>Session administrateur sécurisée</span><button class="btn btn-light" id="admin-logout">Déconnexion</button></div></div>`;
+ $("#admin-content").innerHTML=`<div class="admin-shell"><div class="admin-topline"><div><p class="eyebrow">CENTRE DE PILOTAGE</p><h3>Gestion Rmi-Dist</h3><p class="admin-hint">Vue centralisée de votre activité commerciale. Les données proviennent de Supabase.</p></div><button class="btn btn-light" id="admin-refresh">Actualiser</button></div><nav class="admin-tabs" aria-label="Navigation administration"><button data-admin-tab="overview" class="active">Vue générale</button><button data-admin-tab="orders">Commandes</button><button data-admin-tab="customers">Clients</button><button data-admin-tab="products">Produits</button><button data-admin-tab="categories">Catégories</button><button data-admin-tab="promotion">Promotions</button><button data-admin-tab="reports">Rapports</button></nav><div id="admin-workspace"><div class="admin-loading">Chargement des données commerciales…</div></div><div class="admin-footer"><span>Session administrateur sécurisée</span><button class="btn btn-light" id="admin-logout">Déconnexion</button></div></div>`;
  $("#admin-refresh").onclick=loadAdminData;
  $("#admin-logout").onclick=async()=>{await db.auth.signOut();isAdmin=false;$("#admin-modal").classList.remove("admin-modal-wide");adminLogin()};
  loadAdminData();
 }
 async function loadAdminData(){
  if(!db||!isAdmin)return;
- const [ordersRes,productsRes,customersRes,promoRes]=await Promise.all([
+ const [ordersRes,productsRes,customersRes,promoRes,categoriesRes,subcategoriesRes]=await Promise.all([
   db.from("orders").select("*").order("created_at",{ascending:false}).limit(2000),
   db.from("products").select("*").order("created_at",{ascending:false}).limit(1000),
   db.from("customers").select("*").order("last_order_at",{ascending:false}).limit(5000),
-  db.from("promotion_settings").select("*").eq("id",1).maybeSingle()
+  db.from("promotion_settings").select("*").eq("id",1).maybeSingle(),
+  db.from("categories").select("*"),
+  db.from("subcategories").select("*")
  ]);
  if(ordersRes.error||productsRes.error||customersRes.error){$("#admin-workspace").innerHTML=`<div class="admin-error">Impossible de charger les données : ${esc(ordersRes.error?.message||productsRes.error?.message||customersRes.error?.message||'Erreur Supabase')}. Vérifiez la migration professionnelle V6.</div>`;return}
  adminOrders=ordersRes.data||[];adminProducts=productsRes.data||[];adminCustomers=customersRes.data||[];adminPromo=promoRes.data||null;adminPromoError=promoRes.error?.message||null;
+ adminCategoryError=categoriesRes.error?.message||subcategoriesRes.error?.message||null;
+ adminCategories=(categoriesRes.data||[]).slice().sort(sortByDisplayOrder);
+ adminSubcategories=(subcategoriesRes.data||[]).slice().sort(sortByDisplayOrder);
  if(adminPromo)promoConfig=adminPromo;
  renderAdminTab();
+}
+function slugifyCategory(value){
+ return String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'');
+}
+function renderCategoryAdmin(){
+ const host=$('#admin-workspace');if(!host)return;
+ if(adminCategoryError){host.innerHTML='<div class="admin-error">Impossible de charger les catégories : '+esc(adminCategoryError)+'. Vérifiez la structure et les droits Supabase.</div>';return}
+ const categories=adminCategories.slice().sort(sortByDisplayOrder);
+ const nextOrder=(categories.reduce((m,c)=>Math.max(m,Number(c.sort_order)||0),0)||0)+10;
+ let html='<div class="admin-section-head"><div><h4>Catégories et sous-catégories</h4><p>Organisation hiérarchique du catalogue. La suppression des catégories principales est bloquée ; désactivez-les pour les masquer.</p></div><span class="admin-count">'+categories.length+' catégorie(s)</span></div>';
+ html+='<section class="admin-card category-create-card"><h4>Créer une catégorie principale</h4><div class="category-create-row"><label>Nom de la catégorie<input id="new-category-name" maxlength="80" placeholder="Ex. Soins du visage"></label><label>Ordre<input id="new-category-order" type="number" step="1" value="'+nextOrder+'"></label><button class="btn btn-dark" type="button" data-category-create>Ajouter la catégorie</button></div></section>';
+ categories.forEach(category=>{
+  const children=adminSubcategories.filter(x=>String(x.category_id)===String(category.id)).slice().sort(sortByDisplayOrder);
+  const status=category.is_active===false?'Inactive':'Active';
+  html+='<section class="admin-card category-admin-card"><div class="category-admin-head"><div><span class="category-admin-kicker">CATÉGORIE PRINCIPALE</span><h4>'+esc(category.name)+'</h4><small>'+esc(category.slug||'')+' · '+status+'</small></div><span class="admin-count">'+children.length+' sous-catégorie(s)</span></div>';
+  html+='<div class="category-edit-row"><label>Nom<input data-category-name="'+esc(category.id)+'" value="'+esc(category.name)+'" maxlength="80"></label><label>Ordre<input data-category-sort="'+esc(category.id)+'" type="number" step="1" value="'+Number(category.sort_order||0)+'"></label><button class="admin-edit" type="button" data-category-save="'+esc(category.id)+'">Enregistrer</button><button class="admin-edit" type="button" data-category-toggle="'+esc(category.id)+'" data-next-active="'+(category.is_active===false?'true':'false')+'">'+(category.is_active===false?'Activer':'Désactiver')+'</button></div>';
+  html+='<div class="subcategory-admin-list"><div class="subcategory-admin-title"><b>Sous-catégories</b><span>Les éléments désactivés restent conservés.</span></div>';
+  if(children.length){
+   children.forEach(sub=>{
+    const productCount=adminProducts.filter(p=>String(p.subcategory_id||'')===String(sub.id)).length;
+    const parentOptions=categories.map(c=>'<option value="'+esc(c.id)+'" '+(String(c.id)===String(sub.category_id)?'selected':'')+'>'+esc(c.name)+'</option>').join('');
+    html+='<div class="subcategory-admin-row"><label>Nom<input data-sub-name="'+esc(sub.id)+'" value="'+esc(sub.name)+'" maxlength="80"></label><label>Catégorie principale<select data-sub-parent="'+esc(sub.id)+'">'+parentOptions+'</select></label><label>Ordre<input data-sub-sort="'+esc(sub.id)+'" type="number" step="1" value="'+Number(sub.sort_order||0)+'"></label><span class="subcategory-product-count">'+productCount+' produit(s) dans la liste chargée</span><button class="admin-edit" type="button" data-sub-save="'+esc(sub.id)+'">Enregistrer</button><button class="admin-edit" type="button" data-sub-toggle="'+esc(sub.id)+'" data-next-active="'+(sub.is_active===false?'true':'false')+'">'+(sub.is_active===false?'Activer':'Désactiver')+'</button><button class="admin-danger" type="button" data-sub-delete="'+esc(sub.id)+'">Supprimer</button></div>';
+   });
+  }else html+='<p class="admin-empty">Aucune sous-catégorie enregistrée.</p>';
+  html+='</div><div class="subcategory-create-row"><label>Nouvelle sous-catégorie<input data-new-sub-name="'+esc(category.id)+'" maxlength="80" placeholder="Nom de la sous-catégorie"></label><label>Ordre<input data-new-sub-order="'+esc(category.id)+'" type="number" step="1" value="'+((children.reduce((m,x)=>Math.max(m,Number(x.sort_order)||0),0)||0)+10)+'"></label><button class="btn btn-light" type="button" data-sub-create="'+esc(category.id)+'" '+(category.is_active===false?'disabled':'')+'>Ajouter la sous-catégorie</button></div>';
+  html+='<p class="category-delete-block-note">Suppression de cette catégorie principale : bloquée. Pour la retirer de la boutique, utilisez « Désactiver ».</p></section>';
+ });
+ host.innerHTML=html;
+}
+async function refreshCategoryAdmin(){await loadAdminData();adminTab='categories';renderAdminTab()}
+async function handleCategoryAdminClick(e){
+ let el=e.target.closest('[data-category-create]');
+ if(el){
+  const name=$('#new-category-name')?.value.trim()||'',sort=Number($('#new-category-order')?.value||0);
+  if(!name){toast('Saisissez le nom de la catégorie.');return true}
+  const slug=slugifyCategory(name);if(!slug){toast('Nom de catégorie invalide.');return true}
+  const {error}=await db.from('categories').insert({name,slug,sort_order:Number.isFinite(sort)?sort:0,is_active:true});
+  if(error)toast('Création impossible : '+error.message);else{toast('Catégorie créée.');await refreshCategoryAdmin()}
+  return true;
+ }
+ el=e.target.closest('[data-category-save]');
+ if(el){
+  const id=el.dataset.categorySave,name=$('[data-category-name="'+id+'"]')?.value.trim()||'',sort=Number($('[data-category-sort="'+id+'"]')?.value||0);
+  if(!name||!slugifyCategory(name)){toast('Nom de catégorie invalide.');return true}
+  const {error}=await db.from('categories').update({name,slug:slugifyCategory(name),sort_order:Number.isFinite(sort)?sort:0}).eq('id',id);
+  if(error)toast('Modification impossible : '+error.message);else{toast('Catégorie mise à jour.');await refreshCategoryAdmin()}
+  return true;
+ }
+ el=e.target.closest('[data-category-toggle]');
+ if(el){
+  const id=el.dataset.categoryToggle,active=el.dataset.nextActive==='true';
+  const {error}=await db.from('categories').update({is_active:active}).eq('id',id);
+  if(error)toast('Statut non modifié : '+error.message);else{toast(active?'Catégorie activée.':'Catégorie désactivée.');await refreshCategoryAdmin()}
+  return true;
+ }
+ el=e.target.closest('[data-sub-create]');
+ if(el){
+  const parentId=el.dataset.subCreate,name=$('[data-new-sub-name="'+parentId+'"]')?.value.trim()||'',sort=Number($('[data-new-sub-order="'+parentId+'"]')?.value||0);
+  const parent=adminCategories.find(c=>String(c.id)===String(parentId));
+  if(!parent||parent.is_active===false){toast('Activez d’abord la catégorie principale.');return true}
+  if(!name){toast('Saisissez le nom de la sous-catégorie.');return true}
+  const slug=slugifyCategory(parent.slug+'-'+name);
+  const {error}=await db.from('subcategories').insert({category_id:parentId,name,slug,sort_order:Number.isFinite(sort)?sort:0,is_active:true});
+  if(error)toast('Création impossible : '+error.message);else{toast('Sous-catégorie créée.');await refreshCategoryAdmin()}
+  return true;
+ }
+ el=e.target.closest('[data-sub-save]');
+ if(el){
+  const id=el.dataset.subSave,name=$('[data-sub-name="'+id+'"]')?.value.trim()||'',parentId=$('[data-sub-parent="'+id+'"]')?.value||'',sort=Number($('[data-sub-sort="'+id+'"]')?.value||0),parent=adminCategories.find(c=>String(c.id)===String(parentId));
+  if(!name||!parent){toast('Nom ou catégorie principale invalide.');return true}
+  const currentSub=adminSubcategories.find(x=>String(x.id)===String(id));
+  if(currentSub&&String(currentSub.category_id)!==String(parentId)){
+   const usage=await db.from('products').select('id',{count:'exact',head:true}).eq('subcategory_id',id);
+   if(usage.error){toast('Vérification impossible : '+usage.error.message);return true}
+   if((usage.count||0)>0){toast('Déplacement bloqué : réaffectez les produits liés avant de changer la catégorie principale.');return true}
+  }
+  const {error}=await db.from('subcategories').update({name,category_id:parentId,slug:slugifyCategory(parent.slug+'-'+name),sort_order:Number.isFinite(sort)?sort:0}).eq('id',id);
+  if(error)toast('Modification impossible : '+error.message);else{toast('Sous-catégorie mise à jour.');await refreshCategoryAdmin()}
+  return true;
+ }
+ el=e.target.closest('[data-sub-toggle]');
+ if(el){
+  const id=el.dataset.subToggle,active=el.dataset.nextActive==='true';
+  const {error}=await db.from('subcategories').update({is_active:active}).eq('id',id);
+  if(error)toast('Statut non modifié : '+error.message);else{toast(active?'Sous-catégorie activée.':'Sous-catégorie désactivée.');await refreshCategoryAdmin()}
+  return true;
+ }
+ el=e.target.closest('[data-sub-delete]');
+ if(el){
+  const id=el.dataset.subDelete;
+  if(!confirm('Supprimer cette sous-catégorie ? Les produits qui y sont rattachés doivent d’abord être réaffectés.'))return true;
+  const usage=await db.from('products').select('id',{count:'exact',head:true}).eq('subcategory_id',id);
+  if(usage.error){toast('Vérification impossible : '+usage.error.message);return true}
+  if((usage.count||0)>0){toast('Suppression bloquée : '+usage.count+' produit(s) utilisent cette sous-catégorie. Réaffectez-les d’abord.');return true}
+  const {error}=await db.from('subcategories').delete().eq('id',id);
+  if(error)toast('Suppression impossible : '+error.message);else{toast('Sous-catégorie supprimée.');await refreshCategoryAdmin()}
+  return true;
+ }
+ return false;
 }
 function isRevenueOrder(o){return o.status==='delivered'||o.payment_status==='paid'}
 function orderDate(o){return new Date(o.created_at||Date.now())}
@@ -225,15 +349,28 @@ function parseCSV(text){
  return rows.map((r,index)=>{const o={_line:index+2};headers.forEach((h,i)=>o[h]=(r[i]??'').trim());return o});
 }
 function csvCell(v){const s=String(v??'');return /[;"\n\r]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s}
-function downloadProductCSVTemplate(){const content='sku;name;brand;category;description;price;promo_price;image_url;published\r\nPRD-1001;Crème hydratante;Nivea;Cosmétiques & Beauté;Crème visage;85;75;;true\r\n';const blob=new Blob(['\uFEFF',content],{type:'text/csv;charset=utf-8;'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='modele-produits-pararmidist.csv';a.click();URL.revokeObjectURL(url)}
+function downloadProductCSVTemplate(){
+ const firstCategory=adminCategories.filter(c=>c.is_active!==false).slice().sort(sortByDisplayOrder)[0];
+ const firstSubcategory=firstCategory?adminSubcategories.filter(x=>x.is_active!==false&&String(x.category_id)===String(firstCategory.id)).slice().sort(sortByDisplayOrder)[0]:null;
+ const headers=['sku','name','brand','category','subcategory','description','price','promo_price','image_url','published'];
+ const sampleRow=['PRD-1001','Crème hydratante','Nivea',firstCategory?.name||'Choisir une catégorie existante',firstSubcategory?.name||'','Crème visage',85,75,'','true'];
+ const newline=String.fromCharCode(13,10);
+ const content=headers.map(csvCell).join(';')+newline+sampleRow.map(csvCell).join(';')+newline;
+ const blob=new Blob([String.fromCharCode(0xFEFF),content],{type:'text/csv;charset=utf-8;'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='modele-produits-pararmidist.csv';a.click();URL.revokeObjectURL(url);
+}
 function csvRowToProduct(r){
- const name=r.name||'',category=r.category||'',priceRaw=r.price??'';const price=Number(priceRaw);
- if(!name||!category||priceRaw===''||!Number.isFinite(price)||price<0)throw new Error('Nom, catégorie et prix valide sont obligatoires.');
- const out={name,category,price,updated_at:new Date().toISOString()};
- for(const key of ['sku','brand','description','image_url'])if(r[key]!==undefined&&r[key]!== '')out[key]=r[key];
- if(r.promo_price!==undefined&&r.promo_price!==''){const promo=Number(r.promo_price);if(!Number.isFinite(promo)||promo<0||promo>=price)throw new Error('Prix promotionnel invalide.');out.promo_price=promo}else if(r.promo_price===''){};
- // Le stock est volontairement ignoré : les ventes sont indépendantes de tout inventaire.
- if(r.published!==undefined&&r.published!==''){const v=r.published.toLowerCase();if(!['true','false','1','0','oui','non'].includes(v))throw new Error('published doit être true/false ou oui/non.');out.published=['true','1','oui'].includes(v)}
+ const name=r.name||'',categoryInput=(r.category||'').split('|')[0].trim(),priceRaw=r.price??'';const price=Number(priceRaw);
+ if(!name||!categoryInput||priceRaw===''||!Number.isFinite(price)||price<0)throw new Error('Nom, catégorie et prix valide sont obligatoires.');
+ const categoryRecord=adminCategories.find(c=>c.is_active!==false&&slugifyCategory(c.name)===slugifyCategory(categoryInput));
+ if(!categoryRecord)throw new Error('Catégorie inconnue ou inactive : '+categoryInput+'. Créez-la ou activez-la dans Administration > Catégories.');
+ const subcategoryInput=(r.subcategory||'').trim();
+ const subcategoryRecord=subcategoryInput?adminSubcategories.find(x=>x.is_active!==false&&String(x.category_id)===String(categoryRecord.id)&&slugifyCategory(x.name)===slugifyCategory(subcategoryInput)):null;
+ if(subcategoryInput&&!subcategoryRecord)throw new Error('Sous-catégorie introuvable dans « '+categoryRecord.name+' » : '+subcategoryInput+'.');
+ const out={name,category:categoryRecord.name,category_id:categoryRecord.id,subcategory_id:subcategoryRecord?subcategoryRecord.id:null,price,updated_at:new Date().toISOString()};
+ for(const key of ['sku','brand','description','image_url'])if(r[key]!==undefined&&r[key]!=='')out[key]=r[key];
+ if(r.promo_price!==undefined&&r.promo_price!==''){const promo=Number(r.promo_price);if(!Number.isFinite(promo)||promo<0||promo>=price)throw new Error('Prix promotionnel invalide.');out.promo_price=promo}
+ // Le stock est volontairement ignore : les ventes sont independantes de tout inventaire.
+ if(r.published!==undefined&&r.published!==''){const v=r.published.toLowerCase();if(!['true','false','1','0','oui','non'].includes(v))throw new Error('published doit etre true/false ou oui/non.');out.published=['true','1','oui'].includes(v)}
  return out;
 }
 function prepareCSVImport(file){return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>{try{const rows=parseCSV(String(reader.result||''));if(!rows.length)throw new Error('Le fichier CSV est vide.');const required=['name','category','price'];const headers=Object.keys(rows[0]||{});const missing=required.filter(k=>!headers.includes(k));if(missing.length)throw new Error('Colonnes obligatoires manquantes : '+missing.join(', '));const seen=new Set();let duplicate=0,valid=0,errors=[];const normalized=[];for(const r of rows){try{const product=csvRowToProduct(r);if(product.sku){const k=product.sku.toLowerCase();if(seen.has(k)){duplicate++;errors.push(`Ligne ${r._line} : SKU répété dans le fichier (${product.sku}).`);continue}seen.add(k)}normalized.push({...product,_line:r._line});valid++}catch(e){errors.push(`Ligne ${r._line} : ${e.message}`)}}resolve({rows:normalized,errors,duplicate,valid,total:rows.length})}catch(e){reject(e)}};reader.onerror=()=>reject(new Error('Lecture du fichier impossible.'));reader.readAsText(file,'UTF-8')})}
@@ -251,6 +388,12 @@ async function runCSVImport(){
   await loadProducts();await loadAdminData();adminTab='products';renderAdminTab();const report=[`Résultat import CSV`,`Importés : ${inserted}`,`Actualisés : ${updated}`,`Ignorés : ${skipped}`,`Erreurs : ${failed.length}`, ...failed];const blob=new Blob(['\uFEFF'+report.join('\r\n')],{type:'text/csv;charset=utf-8;'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='rapport-import-pararmidist.csv';a.click();URL.revokeObjectURL(url);toast(`Import terminé : ${inserted} ajouté(s), ${updated} actualisé(s), ${skipped} ignoré(s), ${failed.length} erreur(s).`);csvImportRows=[];
  }catch(e){console.error(e);toast('Import interrompu : '+(e.message||'erreur Supabase.'))}finally{if($('#csv-run')){$('#csv-run').disabled=false;$('#csv-run').textContent='Confirmer l’importation'}}
 }
+function populateAdminProductSubcategories(selectedId){
+ const select=$('#p-subcategory'),categoryId=$('#p-category')?.value||'';if(!select)return;
+ const options=adminSubcategories.filter(x=>String(x.category_id)===String(categoryId)&&x.is_active!==false).slice().sort(sortByDisplayOrder);
+ select.innerHTML='<option value="">Aucune sous-catégorie</option>'+options.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>').join('');
+ if(selectedId&&options.some(x=>String(x.id)===String(selectedId)))select.value=selectedId;
+}
 function renderAdminTab(){
  const host=$("#admin-workspace");if(!host)return;
  document.querySelectorAll('[data-admin-tab]').forEach(b=>b.classList.toggle('active',b.dataset.adminTab===adminTab));
@@ -267,11 +410,13 @@ function renderAdminTab(){
   host.innerHTML=`<div class="admin-section-head"><div><h4>Fichier clients</h4><p>Fiches reconstituées à partir des commandes existantes, comptes et invités confondus.</p></div><input id="customers-search" placeholder="Rechercher un client…"></div><div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Client</th><th>Contact</th><th>Ville</th><th>Commandes</th><th>CA livré / payé</th><th>Dernière commande</th></tr></thead><tbody id="customers-table-body">${customers.map(customerTableRow).join('')||'<tr><td colspan="6">Aucun client identifié.</td></tr>'}</tbody></table></div><p class="admin-note">Les clients invités sont identifiés par leur téléphone. Les comptes authentifiés restent dans Supabase Authentication. Aucun compte client n'est créé automatiquement par ce tableau.</p>`;
   $("#customers-search").oninput=()=>{const q=$("#customers-search").value.toLowerCase();$("#customers-table-body").innerHTML=customers.filter(c=>[c.full_name,c.phone,c.email,c.city].join(' ').toLowerCase().includes(q)).map(customerTableRow).join('')};
  } else if(adminTab==='products'){
-  const opts=ADMIN_CATEGORIES.map(c=>`<option>${esc(c)}</option>`).join('');
-  host.innerHTML=`<div class="admin-section-head"><div><h4>Catalogue produits</h4><p>Vente directe : aucun stock n’est suivi ni contrôlé. Le prix de vente est facultatif lors d’une modification ; il reste obligatoire pour un nouveau produit.</p></div><span class="admin-count">${adminProducts.length} produits</span></div><section class="admin-card csv-import-card"><div class="admin-card-head"><h4>Importation massive CSV</h4><button type="button" id="csv-template" class="admin-edit">Télécharger le modèle CSV</button></div><p class="admin-note">Importez 1 000 produits ou plus. Colonnes utiles : name, category, price, promo_price, SKU, marque, description, image_url, published. Toute colonne stock éventuelle est ignorée. Séparateur ; ou , accepté. Traitement par lots de 100.</p><div class="csv-import-controls"><label>Choisir un fichier CSV<input type="file" id="csv-file" accept=".csv,text/csv"></label><label class="csv-update-option"><input type="checkbox" id="csv-update-existing"> Actualiser les produits existants si le SKU existe</label></div><div id="csv-preview" class="csv-preview" aria-live="polite">Aucun fichier sélectionné.</div><button type="button" class="btn btn-dark" id="csv-run" disabled>Confirmer l’importation</button></section><div class="admin-product-form"><label>Nom du produit<input id="p-name" placeholder="Nom du produit" required></label><label>Catégorie<select id="p-category">${opts}</select></label><label>Prix de vente (MAD) — facultatif lors d’une modification<input id="p-price" type="number" min="0.01" step="0.01" placeholder="Vide = conserver le prix actuel"></label><label>Marque (facultatif)<input id="p-brand" placeholder="Marque"></label><label>Référence SKU (facultatif)<input id="p-sku" placeholder="Référence"></label><label>Prix promotionnel (facultatif)<input id="p-promo" type="number" min="0.01" step="0.01" placeholder="Vide si aucune promotion"></label><label>URL photo (facultatif)<input id="p-image" type="url" placeholder="https://…"></label><label class="wide">Description (facultatif)<textarea id="p-desc"></textarea></label><input id="p-id" type="hidden"><button class="btn btn-dark" id="p-save">Ajouter le produit</button><button class="btn btn-light" id="p-cancel-edit" type="button" hidden>Annuler</button></div><div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Produit</th><th>Catégorie</th><th>Prix</th><th>Promotion</th><th>Publication</th><th></th></tr></thead><tbody>${adminProducts.map(p=>`<tr><td><b>${esc(p.name)}</b><small>${esc(p.sku||'Sans référence')}</small></td><td>${esc(p.category)}</td><td>${money(p.price)}</td><td>${p.promo_price?money(p.promo_price):'—'}</td><td>${p.published?'Publié':'Masqué'}</td><td><button class="admin-edit" data-edit-product="${esc(p.id)}">Modifier</button> <button class="admin-danger" data-delete="${esc(p.id)}">Supprimer</button></td></tr>`).join('')||'<tr><td colspan="6">Aucun produit.</td></tr>'}</tbody></table></div>`;
+  const opts=adminCategories.filter(c=>c.is_active!==false).slice().sort(sortByDisplayOrder).map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');
+  host.innerHTML=`<div class="admin-section-head"><div><h4>Catalogue produits</h4><p>Vente directe : aucun stock n’est suivi ni contrôlé. Le prix de vente est facultatif lors d’une modification ; il reste obligatoire pour un nouveau produit.</p></div><span class="admin-count">${adminProducts.length} produits</span></div><section class="admin-card csv-import-card"><div class="admin-card-head"><h4>Importation massive CSV</h4><button type="button" id="csv-template" class="admin-edit">Télécharger le modèle CSV</button></div><p class="admin-note">Importez 1 000 produits ou plus. Colonnes utiles : name, category, price, promo_price, SKU, marque, description, image_url, published. Toute colonne stock éventuelle est ignorée. Séparateur ; ou , accepté. Traitement par lots de 100.</p><div class="csv-import-controls"><label>Choisir un fichier CSV<input type="file" id="csv-file" accept=".csv,text/csv"></label><label class="csv-update-option"><input type="checkbox" id="csv-update-existing"> Actualiser les produits existants si le SKU existe</label></div><div id="csv-preview" class="csv-preview" aria-live="polite">Aucun fichier sélectionné.</div><button type="button" class="btn btn-dark" id="csv-run" disabled>Confirmer l’importation</button></section><div class="admin-product-form"><label>Nom du produit<input id="p-name" placeholder="Nom du produit" required></label><label>Catégorie principale<select id="p-category">${opts}</select></label><label>Sous-catégorie (facultatif)<select id="p-subcategory"><option value="">Aucune sous-catégorie</option></select></label><label>Prix de vente (MAD) — facultatif lors d’une modification<input id="p-price" type="number" min="0.01" step="0.01" placeholder="Vide = conserver le prix actuel"></label><label>Marque (facultatif)<input id="p-brand" placeholder="Marque"></label><label>Référence SKU (facultatif)<input id="p-sku" placeholder="Référence"></label><label>Prix promotionnel (facultatif)<input id="p-promo" type="number" min="0.01" step="0.01" placeholder="Vide si aucune promotion"></label><label>URL photo (facultatif)<input id="p-image" type="url" placeholder="https://…"></label><label class="wide">Description (facultatif)<textarea id="p-desc"></textarea></label><input id="p-id" type="hidden"><button class="btn btn-dark" id="p-save">Ajouter le produit</button><button class="btn btn-light" id="p-cancel-edit" type="button" hidden>Annuler</button></div><div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Produit</th><th>Catégorie</th><th>Prix</th><th>Promotion</th><th>Publication</th><th></th></tr></thead><tbody>${adminProducts.map(p=>`<tr><td><b>${esc(p.name)}</b><small>${esc(p.sku||'Sans référence')}</small></td><td>${esc(p.category)}</td><td>${money(p.price)}</td><td>${p.promo_price?money(p.promo_price):'—'}</td><td>${p.published?'Publié':'Masqué'}</td><td><button class="admin-edit" data-edit-product="${esc(p.id)}">Modifier</button> <button class="admin-danger" data-delete="${esc(p.id)}">Supprimer</button></td></tr>`).join('')||'<tr><td colspan="6">Aucun produit.</td></tr>'}</tbody></table></div>`;
   $("#p-save").onclick=saveAdminProduct;
   $("#p-cancel-edit").onclick=()=>{["p-id","p-name","p-brand","p-sku","p-price","p-promo","p-image","p-desc"].forEach(id=>$("#"+id).value="");$("#p-save").textContent="Ajouter le produit";$("#p-cancel-edit").hidden=true};
- } else if(adminTab==='promotion'){
+ } else if(adminTab==='categories'){
+   renderCategoryAdmin();
+  } else if(adminTab==='promotion'){
   const pr=adminPromo||{active:true,discount_rate:5,starts_at:null,ends_at:null};
   host.innerHTML=`${adminPromoError?`<div class="admin-error">La table de campagne n’est pas disponible. Exécutez la migration 20261122_professional_commerce.sql dans Supabase. Détail : ${esc(adminPromoError)}</div>`:''}<div class="admin-card promotion-editor"><h4>Campagne Rmi-Dist</h4><p>La remise générale s'applique uniquement aux produits sans prix promotionnel. Un article déjà en promotion ne reçoit pas une deuxième réduction.</p><label class="admin-toggle"><input id="promo-active" type="checkbox" ${pr.active?'checked':''}> Campagne active</label><label>Taux de remise (%)<input id="promo-rate" type="number" min="0" max="90" step="0.5" value="${Number(pr.discount_rate||5)}"></label><div class="admin-form-grid"><label>Début de la campagne<input id="promo-start" type="datetime-local" value="${toLocalInput(pr.starts_at)}"></label><label>Fin de la campagne<input id="promo-end" type="datetime-local" value="${toLocalInput(pr.ends_at)}"></label></div><button class="btn btn-dark" id="promo-save">Enregistrer la campagne</button><p class="admin-note">Le serveur recalcule les prix et la remise au moment de la commande. Le montant envoyé par le navigateur n'est jamais considéré comme fiable.</p></div>`;
   $("#promo-save").onclick=savePromotion;
@@ -312,16 +457,18 @@ function customerTableRow(c){return `<tr><td><b>${esc(c.full_name||'Client')}</b
 function topProducts(orders){const map=new Map();orders.forEach(o=>(Array.isArray(o.items)?o.items:[]).forEach(i=>{const k=i.product_id||i.name;const x=map.get(k)||{name:i.name||'Produit',quantity:0,revenue:0};x.quantity+=Number(i.quantity||0);x.revenue+=Number(i.line_total??(Number(i.unit_price||0)*Number(i.quantity||0)));map.set(k,x)}));return [...map.values()].sort((a,b)=>b.quantity-a.quantity)}
 function renderReportHtml(orders){const paid=orders.filter(isRevenueOrder),revenue=paid.reduce((s,o)=>s+Number(o.total||0),0),discount=orders.reduce((s,o)=>s+Number(o.discount_amount||0),0),avg=paid.length?revenue/paid.length:0;return `<div class="admin-kpis"><article><span>CA livré / payé</span><b>${money(revenue)}</b></article><article><span>Commandes</span><b>${orders.length}</b></article><article><span>Panier moyen encaissé</span><b>${money(avg)}</b></article><article><span>Remises accordées</span><b>${money(discount)}</b></article></div><div class="admin-card"><h4>Produits les plus vendus</h4>${topProducts(orders.filter(isRevenueOrder)).slice(0,15).map(x=>`<div class="admin-ranking"><span>${esc(x.name)}</span><b>${x.quantity} unité(s)</b><strong>${money(x.revenue)}</strong></div>`).join('')||'<p class="admin-empty">Aucune vente sur cette période.</p>'}</div><p class="admin-note">Le chiffre d'affaires est fondé sur les commandes livrées ou payées. Les montants historiques antérieurs à la nouvelle migration ne contiendront pas de champ de remise séparé. La marge nette n'est pas calculée car les coûts d'achat ne sont pas encore enregistrés.</p>`}
 async function saveAdminProduct(){
- const name=$("#p-name").value.trim(),category=$("#p-category").value,priceRaw=$("#p-price").value.trim(),promoRaw=$("#p-promo").value.trim(),promo=promoRaw===''?null:Number(promoRaw);
- const productId=$("#p-id").value;
+ const name=$('#p-name').value.trim(),categoryId=$('#p-category').value,subcategoryId=$('#p-subcategory')?.value||'',priceRaw=$('#p-price').value.trim(),promoRaw=$('#p-promo').value.trim(),promo=promoRaw===''?null:Number(promoRaw);
+ const productId=$('#p-id').value;
  const existing=productId?adminProducts.find(x=>String(x.id)===productId):null;
+ const category=adminCategories.find(c=>String(c.id)===String(categoryId)&&c.is_active!==false);
+ const subcategory=subcategoryId?adminSubcategories.find(x=>String(x.id)===String(subcategoryId)&&String(x.category_id)===String(categoryId)&&x.is_active!==false):null;
  const price=priceRaw===''?Number(existing?.price):Number(priceRaw);
- if(!name||!ADMIN_CATEGORIES.includes(category)||!Number.isFinite(price)||price<=0){
-  toast(priceRaw===''&&!existing?'Le prix de vente est nécessaire pour créer un nouveau produit. Lors d’une modification, laissez le champ vide pour conserver le prix actuel.':'Nom, catégorie et prix de vente valide sont obligatoires.');
+ if(!name||!category|| (subcategoryId&&!subcategory) || !Number.isFinite(price)||price<=0){
+  toast(priceRaw===''&&!existing?'Le prix de vente est nécessaire pour créer un nouveau produit. Lors d’une modification, laissez le champ vide pour conserver le prix actuel.':'Nom, catégorie principale, sous-catégorie cohérente et prix valide sont obligatoires.');
   return;
  }
  if(promo!==null&&(!Number.isFinite(promo)||promo<=0||promo>=price)){toast('Le prix promotionnel doit être supérieur à 0 et inférieur au prix normal.');return}
- const payload={name,category,price,brand:$("#p-brand").value.trim()||null,sku:$("#p-sku").value.trim()||null,promo_price:promo,image_url:$("#p-image").value.trim()||null,description:$("#p-desc").value.trim()||null,published:existing?existing.published:true};
+ const payload={name,category:category.name,category_id:category.id,subcategory_id:subcategory?subcategory.id:null,price,brand:$('#p-brand').value.trim()||null,sku:$('#p-sku').value.trim()||null,promo_price:promo,image_url:$('#p-image').value.trim()||null,description:$('#p-desc').value.trim()||null,published:existing?existing.published:true};
  const result=productId?await db.from('products').update(payload).eq('id',productId):await db.from('products').insert(payload);
  if(result.error){toast('Erreur : '+result.error.message);return}toast(productId?'Produit modifié.':'Produit ajouté.');await loadProducts();await loadAdminData();adminTab='products';renderAdminTab();
 }
@@ -334,12 +481,14 @@ async function savePromotion(){
  toast('Campagne enregistrée.');await loadPromoConfig();await loadAdminData();adminTab='promotion';renderAdminTab();renderCart();renderProducts();
 }
 document.addEventListener('change',async e=>{
+ if(e.target.id==='p-category')populateAdminProductSubcategories(null);
  if(e.target.id==='csv-file'){const preview=$('#csv-preview'),run=$('#csv-run');csvImportRows=[];csvValidationErrors=[];run.disabled=true;if(!e.target.files?.[0]){preview.textContent='Aucun fichier sélectionné.';return}csvImportFileName=e.target.files[0].name;preview.textContent='Analyse du fichier…';try{const result=await prepareCSVImport(e.target.files[0]);csvImportRows=result.rows;csvValidationErrors=result.errors;const sample=result.rows.slice(0,20);preview.innerHTML=`<b>${esc(csvImportFileName)}</b><p>${result.total} ligne(s) détectée(s) · ${result.valid} valide(s) · ${result.duplicate} doublon(s) interne(s)</p><p>${result.errors.length?`${result.errors.length} erreur(s) détectée(s)`:'Aucune erreur de validation.'}</p><div class="csv-preview-table"><table><thead><tr><th>Ligne</th><th>SKU</th><th>Nom</th><th>Catégorie</th><th>Prix</th></tr></thead><tbody>${sample.map(r=>`<tr><td>${r._line}</td><td>${esc(r.sku||'—')}</td><td>${esc(r.name)}</td><td>${esc(r.category)}</td><td>${esc(r.price)}</td></tr>`).join('')}</tbody></table></div>${result.errors.length?`<details><summary>Voir les erreurs</summary><ul>${result.errors.slice(0,50).map(x=>`<li>${esc(x)}</li>`).join('')}</ul></details>`:''}`;run.disabled=!result.rows.length}catch(err){preview.textContent=err.message;run.disabled=true}}
  const status=e.target.closest('[data-order-status]');
  if(status&&db&&isAdmin){const {error}=await db.from('orders').update({status:status.value}).eq('id',status.dataset.orderStatus);if(error){toast('Statut non modifié : '+error.message);await loadAdminData()}else{const order=adminOrders.find(x=>String(x.id)===status.dataset.orderStatus);if(order)order.status=status.value;toast('Statut de commande mis à jour.');renderAdminTab()}}
 });
 document.addEventListener("click",async e=>{
  if(e.target.closest("#place-order")){await submitOrder();return}
+  if(db&&isAdmin&&await handleCategoryAdminClick(e))return;
  const printBtn=e.target.closest('[data-print-order]');
  if(printBtn){const order=adminOrders.find(o=>String(o.id)===printBtn.dataset.printOrder);if(order)printOrder(order);return}
  const emailBtn=e.target.closest('[data-email-order]');
@@ -354,9 +503,9 @@ document.addEventListener("click",async e=>{
  const add=e.target.closest("[data-add]");if(add)addCart(add.dataset.add);
  const qty=e.target.closest("[data-qty]");if(qty){const l=cart.find(x=>x.id===qty.dataset.qty);if(l){l.qty+=Number(qty.dataset.delta);if(l.qty<=0)cart=cart.filter(x=>x.id!==l.id);saveCart()}}
  const rem=e.target.closest("[data-remove]");if(rem){cart=cart.filter(x=>x.id!==rem.dataset.remove);saveCart()}
- const edit=e.target.closest('[data-edit-product]');if(edit&&db&&isAdmin){const product=adminProducts.find(x=>String(x.id)===edit.dataset.editProduct);if(product){adminTab='products';renderAdminTab();$("#p-id").value=product.id;$("#p-name").value=product.name||'';$("#p-category").value=product.category||ADMIN_CATEGORIES[0];$("#p-price").value=product.price??'';$("#p-brand").value=product.brand||'';$("#p-sku").value=product.sku||'';$("#p-promo").value=product.promo_price??'';$("#p-image").value=product.image_url||'';$("#p-desc").value=product.description||'';$("#p-save").textContent='Enregistrer les modifications';$("#p-cancel-edit").hidden=false;$("#p-name").focus()}return}
+ const edit=e.target.closest('[data-edit-product]');if(edit&&db&&isAdmin){const product=adminProducts.find(x=>String(x.id)===edit.dataset.editProduct);if(product){adminTab='products';renderAdminTab();$("#p-id").value=product.id;$("#p-name").value=product.name||'';$("#p-category").value=product.category_id||adminCategories.find(c=>c.name===product.category)?.id||"";populateAdminProductSubcategories(product.subcategory_id||null);$("#p-price").value=product.price??'';$("#p-brand").value=product.brand||'';$("#p-sku").value=product.sku||'';$("#p-promo").value=product.promo_price??'';$("#p-image").value=product.image_url||'';$("#p-desc").value=product.description||'';$("#p-save").textContent='Enregistrer les modifications';$("#p-cancel-edit").hidden=false;$("#p-name").focus()}return}
  const del=e.target.closest("[data-delete]");if(del&&db&&isAdmin){if(confirm("Supprimer ce produit ?")){const {error}=await db.from("products").delete().eq("id",del.dataset.delete);if(error)toast(error.message);else{await loadProducts();await loadAdminData();adminTab="products";renderAdminTab();toast("Produit supprimé.")}}}
- const cat=e.target.closest("[data-category]");if(cat){$("#category-filter").value=cat.dataset.category;renderProducts();$("#boutique").scrollIntoView()}
+ const cat=e.target.closest("[data-category]");if(cat){const raw=cat.dataset.category;const match=adminCategories.find(c=>slugifyCategory(c.name)===slugifyCategory(raw))||categoryCatalog.find(c=>slugifyCategory(c.name)===slugifyCategory(raw))||(String(raw).toLowerCase().includes("maman")||String(raw).toLowerCase().includes("bébé")?categoryCatalog.find(c=>/maman|bébé/i.test(c.name)):null);$("#category-filter").value=match?"cat:"+match.id:raw;renderProducts();$("#boutique").scrollIntoView()}
 });
 $("#search").addEventListener("input",renderProducts);$("#category-filter").addEventListener("change",renderProducts);$("#sort").addEventListener("change",renderProducts);
 $("#cart-open").onclick=()=>drawer(true);$("#account-open").onclick=async()=>{await refreshAuth();$("#account-modal").classList.add("open");$("#account-backdrop").classList.add("open");accountPanel()};$("#account-backdrop").onclick=()=>{$("#account-modal").classList.remove("open");$("#account-backdrop").classList.remove("open")};$("#account-close").onclick=()=>{$("#account-modal").classList.remove("open");$("#account-backdrop").classList.remove("open")};$("#drawer-backdrop").onclick=()=>drawer(false);document.querySelectorAll("[data-close]").forEach(x=>x.onclick=()=>drawer(false));
