@@ -69,6 +69,11 @@ async function loadProducts(){
  }else products=sample;
  renderProducts();
 }
+function productCategoryLabel(product){
+ const main=categoryCatalog.find(c=>String(c.id)===String(product.category_id));
+ const sub=subcategoryCatalog.find(x=>String(x.id)===String(product.subcategory_id));
+ return [main?.name||product.category,sub?.name].filter(Boolean).join(' › ');
+}
 function renderProducts(){
  const q=$("#search").value.toLowerCase(),cat=$("#category-filter").value,sort=$("#sort").value;
  let list=products.filter(p=>{
@@ -87,7 +92,7 @@ function renderProducts(){
  if(sort==="price-desc")list.sort((a,b)=>priceInfo(b).final-priceInfo(a).final);
  if(sort==="name")list.sort((a,b)=>a.name.localeCompare(b.name,"fr"));
  $("#product-total").textContent=`${list.length} produit(s)`;
- $("#products").innerHTML=list.length?list.map(p=>{const pi=priceInfo(p);return `<article class="product-card"><div class="product-image">${p.image_url?`<img src="${esc(p.image_url)}" alt="${esc(p.name)}" loading="lazy">`:`<div class="product-placeholder">✿</div>`}</div><div class="product-info"><div class="product-brand">${esc(p.brand||"Rmi-Dist")}</div><div class="product-name">${esc(p.name)}</div><div class="product-meta">${esc(p.category||"")}</div><div class="product-buy"><div class="price">${money(pi.base)} ${pi.hasProductPromo&&pi.compareAt>pi.base?`<span class="price-discount-note">−${Math.round((1-pi.base/pi.compareAt)*100)}%</span>`:pi.rate?`<span class="price-discount-note">−${pi.rate}% au panier</span>`:""} ${pi.hasProductPromo&&pi.compareAt>pi.base?`<span class="old-price">${money(pi.compareAt)}</span>`:""}</div><button class="mini-btn" data-add="${esc(p.id)}">Ajouter +</button></div></div></article>`}).join(''):'<div class="empty">Aucun produit trouvé. Contactez-nous pour un conseil personnalisé.</div>';
+ $("#products").innerHTML=list.length?list.map(p=>{const pi=priceInfo(p);return `<article class="product-card"><div class="product-image">${p.image_url?`<img src="${esc(p.image_url)}" alt="${esc(p.name)}" loading="lazy">`:`<div class="product-placeholder">✿</div>`}</div><div class="product-info"><div class="product-brand">${esc(p.brand||"Rmi-Dist")}</div><div class="product-name">${esc(p.name)}</div><div class="product-meta">${esc(productCategoryLabel(p))}</div><div class="product-buy"><div class="price">${money(pi.base)} ${pi.hasProductPromo&&pi.compareAt>pi.base?`<span class="price-discount-note">−${Math.round((1-pi.base/pi.compareAt)*100)}%</span>`:pi.rate?`<span class="price-discount-note">−${pi.rate}% au panier</span>`:""} ${pi.hasProductPromo&&pi.compareAt>pi.base?`<span class="old-price">${money(pi.compareAt)}</span>`:""}</div><button class="mini-btn" data-add="${esc(p.id)}">Ajouter +</button></div></div></article>`}).join(''):'<div class="empty">Aucun produit trouvé. Contactez-nous pour un conseil personnalisé.</div>';
 }
 function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function saveCart(){localStorage.setItem("prd-cart",JSON.stringify(cart));renderCart()}
@@ -231,7 +236,7 @@ async function loadAdminData(){
  renderAdminTab();
 }
 function slugifyCategory(value){
- return String(value||'').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase().trim().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'');
+ return String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'');
 }
 function renderCategoryAdmin(){
  const host=$('#admin-workspace');if(!host)return;
@@ -299,6 +304,12 @@ async function handleCategoryAdminClick(e){
  if(el){
   const id=el.dataset.subSave,name=$('[data-sub-name="'+id+'"]')?.value.trim()||'',parentId=$('[data-sub-parent="'+id+'"]')?.value||'',sort=Number($('[data-sub-sort="'+id+'"]')?.value||0),parent=adminCategories.find(c=>String(c.id)===String(parentId));
   if(!name||!parent){toast('Nom ou catégorie principale invalide.');return true}
+  const currentSub=adminSubcategories.find(x=>String(x.id)===String(id));
+  if(currentSub&&String(currentSub.category_id)!==String(parentId)){
+   const usage=await db.from('products').select('id',{count:'exact',head:true}).eq('subcategory_id',id);
+   if(usage.error){toast('Vérification impossible : '+usage.error.message);return true}
+   if((usage.count||0)>0){toast('Déplacement bloqué : réaffectez les produits liés avant de changer la catégorie principale.');return true}
+  }
   const {error}=await db.from('subcategories').update({name,category_id:parentId,slug:slugifyCategory(parent.slug+'-'+name),sort_order:Number.isFinite(sort)?sort:0}).eq('id',id);
   if(error)toast('Modification impossible : '+error.message);else{toast('Sous-catégorie mise à jour.');await refreshCategoryAdmin()}
   return true;
@@ -340,13 +351,18 @@ function parseCSV(text){
 function csvCell(v){const s=String(v??'');return /[;"\n\r]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s}
 function downloadProductCSVTemplate(){const content='sku;name;brand;category;description;price;promo_price;image_url;published\r\nPRD-1001;Crème hydratante;Nivea;Cosmétiques & Beauté;Crème visage;85;75;;true\r\n';const blob=new Blob(['\uFEFF',content],{type:'text/csv;charset=utf-8;'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='modele-produits-pararmidist.csv';a.click();URL.revokeObjectURL(url)}
 function csvRowToProduct(r){
- const name=r.name||'',category=r.category||'',priceRaw=r.price??'';const price=Number(priceRaw);
- if(!name||!category||priceRaw===''||!Number.isFinite(price)||price<0)throw new Error('Nom, catégorie et prix valide sont obligatoires.');
- const out={name,category,price,updated_at:new Date().toISOString()};
- for(const key of ['sku','brand','description','image_url'])if(r[key]!==undefined&&r[key]!== '')out[key]=r[key];
- if(r.promo_price!==undefined&&r.promo_price!==''){const promo=Number(r.promo_price);if(!Number.isFinite(promo)||promo<0||promo>=price)throw new Error('Prix promotionnel invalide.');out.promo_price=promo}else if(r.promo_price===''){};
- // Le stock est volontairement ignoré : les ventes sont indépendantes de tout inventaire.
- if(r.published!==undefined&&r.published!==''){const v=r.published.toLowerCase();if(!['true','false','1','0','oui','non'].includes(v))throw new Error('published doit être true/false ou oui/non.');out.published=['true','1','oui'].includes(v)}
+ const name=r.name||'',categoryInput=(r.category||'').split('|')[0].trim(),priceRaw=r.price??'';const price=Number(priceRaw);
+ if(!name||!categoryInput||priceRaw===''||!Number.isFinite(price)||price<0)throw new Error('Nom, catégorie et prix valide sont obligatoires.');
+ const categoryRecord=adminCategories.find(c=>c.is_active!==false&&slugifyCategory(c.name)===slugifyCategory(categoryInput));
+ if(!categoryRecord)throw new Error('Catégorie inconnue ou inactive : '+categoryInput+'. Créez-la ou activez-la dans Administration > Catégories.');
+ const subcategoryInput=(r.subcategory||'').trim();
+ const subcategoryRecord=subcategoryInput?adminSubcategories.find(x=>x.is_active!==false&&String(x.category_id)===String(categoryRecord.id)&&slugifyCategory(x.name)===slugifyCategory(subcategoryInput)):null;
+ if(subcategoryInput&&!subcategoryRecord)throw new Error('Sous-catégorie introuvable dans « '+categoryRecord.name+' » : '+subcategoryInput+'.');
+ const out={name,category:categoryRecord.name,category_id:categoryRecord.id,subcategory_id:subcategoryRecord?subcategoryRecord.id:null,price,updated_at:new Date().toISOString()};
+ for(const key of ['sku','brand','description','image_url'])if(r[key]!==undefined&&r[key]!=='')out[key]=r[key];
+ if(r.promo_price!==undefined&&r.promo_price!==''){const promo=Number(r.promo_price);if(!Number.isFinite(promo)||promo<0||promo>=price)throw new Error('Prix promotionnel invalide.');out.promo_price=promo}
+ // Le stock est volontairement ignore : les ventes sont independantes de tout inventaire.
+ if(r.published!==undefined&&r.published!==''){const v=r.published.toLowerCase();if(!['true','false','1','0','oui','non'].includes(v))throw new Error('published doit etre true/false ou oui/non.');out.published=['true','1','oui'].includes(v)}
  return out;
 }
 function prepareCSVImport(file){return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>{try{const rows=parseCSV(String(reader.result||''));if(!rows.length)throw new Error('Le fichier CSV est vide.');const required=['name','category','price'];const headers=Object.keys(rows[0]||{});const missing=required.filter(k=>!headers.includes(k));if(missing.length)throw new Error('Colonnes obligatoires manquantes : '+missing.join(', '));const seen=new Set();let duplicate=0,valid=0,errors=[];const normalized=[];for(const r of rows){try{const product=csvRowToProduct(r);if(product.sku){const k=product.sku.toLowerCase();if(seen.has(k)){duplicate++;errors.push(`Ligne ${r._line} : SKU répété dans le fichier (${product.sku}).`);continue}seen.add(k)}normalized.push({...product,_line:r._line});valid++}catch(e){errors.push(`Ligne ${r._line} : ${e.message}`)}}resolve({rows:normalized,errors,duplicate,valid,total:rows.length})}catch(e){reject(e)}};reader.onerror=()=>reject(new Error('Lecture du fichier impossible.'));reader.readAsText(file,'UTF-8')})}
@@ -457,6 +473,7 @@ async function savePromotion(){
  toast('Campagne enregistrée.');await loadPromoConfig();await loadAdminData();adminTab='promotion';renderAdminTab();renderCart();renderProducts();
 }
 document.addEventListener('change',async e=>{
+ if(e.target.id==='p-category')populateAdminProductSubcategories(null);
  if(e.target.id==='csv-file'){const preview=$('#csv-preview'),run=$('#csv-run');csvImportRows=[];csvValidationErrors=[];run.disabled=true;if(!e.target.files?.[0]){preview.textContent='Aucun fichier sélectionné.';return}csvImportFileName=e.target.files[0].name;preview.textContent='Analyse du fichier…';try{const result=await prepareCSVImport(e.target.files[0]);csvImportRows=result.rows;csvValidationErrors=result.errors;const sample=result.rows.slice(0,20);preview.innerHTML=`<b>${esc(csvImportFileName)}</b><p>${result.total} ligne(s) détectée(s) · ${result.valid} valide(s) · ${result.duplicate} doublon(s) interne(s)</p><p>${result.errors.length?`${result.errors.length} erreur(s) détectée(s)`:'Aucune erreur de validation.'}</p><div class="csv-preview-table"><table><thead><tr><th>Ligne</th><th>SKU</th><th>Nom</th><th>Catégorie</th><th>Prix</th></tr></thead><tbody>${sample.map(r=>`<tr><td>${r._line}</td><td>${esc(r.sku||'—')}</td><td>${esc(r.name)}</td><td>${esc(r.category)}</td><td>${esc(r.price)}</td></tr>`).join('')}</tbody></table></div>${result.errors.length?`<details><summary>Voir les erreurs</summary><ul>${result.errors.slice(0,50).map(x=>`<li>${esc(x)}</li>`).join('')}</ul></details>`:''}`;run.disabled=!result.rows.length}catch(err){preview.textContent=err.message;run.disabled=true}}
  const status=e.target.closest('[data-order-status]');
  if(status&&db&&isAdmin){const {error}=await db.from('orders').update({status:status.value}).eq('id',status.dataset.orderStatus);if(error){toast('Statut non modifié : '+error.message);await loadAdminData()}else{const order=adminOrders.find(x=>String(x.id)===status.dataset.orderStatus);if(order)order.status=status.value;toast('Statut de commande mis à jour.');renderAdminTab()}}
