@@ -106,7 +106,7 @@ returns trigger
 language plpgsql
 security definer
 set search_path = pg_catalog
-as $
+as $$
 begin
   if exists (
     select 1
@@ -119,7 +119,7 @@ begin
   end if;
   return old;
 end;
-$;
+$$;
 
 drop trigger if exists subcategories_block_used_delete on public.subcategories;
 create trigger subcategories_block_used_delete
