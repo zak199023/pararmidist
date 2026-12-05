@@ -230,6 +230,99 @@ async function loadAdminData(){
  if(adminPromo)promoConfig=adminPromo;
  renderAdminTab();
 }
+function slugifyCategory(value){
+ return String(value||'').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase().trim().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'');
+}
+function renderCategoryAdmin(){
+ const host=$('#admin-workspace');if(!host)return;
+ if(adminCategoryError){host.innerHTML='<div class="admin-error">Impossible de charger les catégories : '+esc(adminCategoryError)+'. Vérifiez la structure et les droits Supabase.</div>';return}
+ const categories=adminCategories.slice().sort(sortByDisplayOrder);
+ const nextOrder=(categories.reduce((m,c)=>Math.max(m,Number(c.sort_order)||0),0)||0)+10;
+ let html='<div class="admin-section-head"><div><h4>Catégories et sous-catégories</h4><p>Organisation hiérarchique du catalogue. La suppression des catégories principales est bloquée ; désactivez-les pour les masquer.</p></div><span class="admin-count">'+categories.length+' catégorie(s)</span></div>';
+ html+='<section class="admin-card category-create-card"><h4>Créer une catégorie principale</h4><div class="category-create-row"><label>Nom de la catégorie<input id="new-category-name" maxlength="80" placeholder="Ex. Soins du visage"></label><label>Ordre<input id="new-category-order" type="number" step="1" value="'+nextOrder+'"></label><button class="btn btn-dark" type="button" data-category-create>Ajouter la catégorie</button></div></section>';
+ categories.forEach(category=>{
+  const children=adminSubcategories.filter(x=>String(x.category_id)===String(category.id)).slice().sort(sortByDisplayOrder);
+  const status=category.is_active===false?'Inactive':'Active';
+  html+='<section class="admin-card category-admin-card"><div class="category-admin-head"><div><span class="category-admin-kicker">CATÉGORIE PRINCIPALE</span><h4>'+esc(category.name)+'</h4><small>'+esc(category.slug||'')+' · '+status+'</small></div><span class="admin-count">'+children.length+' sous-catégorie(s)</span></div>';
+  html+='<div class="category-edit-row"><label>Nom<input data-category-name="'+esc(category.id)+'" value="'+esc(category.name)+'" maxlength="80"></label><label>Ordre<input data-category-sort="'+esc(category.id)+'" type="number" step="1" value="'+Number(category.sort_order||0)+'"></label><button class="admin-edit" type="button" data-category-save="'+esc(category.id)+'">Enregistrer</button><button class="admin-edit" type="button" data-category-toggle="'+esc(category.id)+'" data-next-active="'+(category.is_active===false?'true':'false')+'">'+(category.is_active===false?'Activer':'Désactiver')+'</button></div>';
+  html+='<div class="subcategory-admin-list"><div class="subcategory-admin-title"><b>Sous-catégories</b><span>Les éléments désactivés restent conservés.</span></div>';
+  if(children.length){
+   children.forEach(sub=>{
+    const productCount=adminProducts.filter(p=>String(p.subcategory_id||'')===String(sub.id)).length;
+    const parentOptions=categories.map(c=>'<option value="'+esc(c.id)+'" '+(String(c.id)===String(sub.category_id)?'selected':'')+'>'+esc(c.name)+'</option>').join('');
+    html+='<div class="subcategory-admin-row"><label>Nom<input data-sub-name="'+esc(sub.id)+'" value="'+esc(sub.name)+'" maxlength="80"></label><label>Catégorie principale<select data-sub-parent="'+esc(sub.id)+'">'+parentOptions+'</select></label><label>Ordre<input data-sub-sort="'+esc(sub.id)+'" type="number" step="1" value="'+Number(sub.sort_order||0)+'"></label><span class="subcategory-product-count">'+productCount+' produit(s) dans la liste chargée</span><button class="admin-edit" type="button" data-sub-save="'+esc(sub.id)+'">Enregistrer</button><button class="admin-edit" type="button" data-sub-toggle="'+esc(sub.id)+'" data-next-active="'+(sub.is_active===false?'true':'false')+'">'+(sub.is_active===false?'Activer':'Désactiver')+'</button><button class="admin-danger" type="button" data-sub-delete="'+esc(sub.id)+'">Supprimer</button></div>';
+   });
+  }else html+='<p class="admin-empty">Aucune sous-catégorie enregistrée.</p>';
+  html+='</div><div class="subcategory-create-row"><label>Nouvelle sous-catégorie<input data-new-sub-name="'+esc(category.id)+'" maxlength="80" placeholder="Nom de la sous-catégorie"></label><label>Ordre<input data-new-sub-order="'+esc(category.id)+'" type="number" step="1" value="'+((children.reduce((m,x)=>Math.max(m,Number(x.sort_order)||0),0)||0)+10)+'"></label><button class="btn btn-light" type="button" data-sub-create="'+esc(category.id)+'" '+(category.is_active===false?'disabled':'')+'>Ajouter la sous-catégorie</button></div>';
+  html+='<p class="category-delete-block-note">Suppression de cette catégorie principale : bloquée. Pour la retirer de la boutique, utilisez « Désactiver ».</p></section>';
+ });
+ host.innerHTML=html;
+}
+async function refreshCategoryAdmin(){await loadAdminData();adminTab='categories';renderAdminTab()}
+async function handleCategoryAdminClick(e){
+ let el=e.target.closest('[data-category-create]');
+ if(el){
+  const name=$('#new-category-name')?.value.trim()||'',sort=Number($('#new-category-order')?.value||0);
+  if(!name){toast('Saisissez le nom de la catégorie.');return true}
+  const slug=slugifyCategory(name);if(!slug){toast('Nom de catégorie invalide.');return true}
+  const {error}=await db.from('categories').insert({name,slug,sort_order:Number.isFinite(sort)?sort:0,is_active:true});
+  if(error)toast('Création impossible : '+error.message);else{toast('Catégorie créée.');await refreshCategoryAdmin()}
+  return true;
+ }
+ el=e.target.closest('[data-category-save]');
+ if(el){
+  const id=el.dataset.categorySave,name=$('[data-category-name="'+id+'"]')?.value.trim()||'',sort=Number($('[data-category-sort="'+id+'"]')?.value||0);
+  if(!name||!slugifyCategory(name)){toast('Nom de catégorie invalide.');return true}
+  const {error}=await db.from('categories').update({name,slug:slugifyCategory(name),sort_order:Number.isFinite(sort)?sort:0}).eq('id',id);
+  if(error)toast('Modification impossible : '+error.message);else{toast('Catégorie mise à jour.');await refreshCategoryAdmin()}
+  return true;
+ }
+ el=e.target.closest('[data-category-toggle]');
+ if(el){
+  const id=el.dataset.categoryToggle,active=el.dataset.nextActive==='true';
+  const {error}=await db.from('categories').update({is_active:active}).eq('id',id);
+  if(error)toast('Statut non modifié : '+error.message);else{toast(active?'Catégorie activée.':'Catégorie désactivée.');await refreshCategoryAdmin()}
+  return true;
+ }
+ el=e.target.closest('[data-sub-create]');
+ if(el){
+  const parentId=el.dataset.subCreate,name=$('[data-new-sub-name="'+parentId+'"]')?.value.trim()||'',sort=Number($('[data-new-sub-order="'+parentId+'"]')?.value||0);
+  const parent=adminCategories.find(c=>String(c.id)===String(parentId));
+  if(!parent||parent.is_active===false){toast('Activez d’abord la catégorie principale.');return true}
+  if(!name){toast('Saisissez le nom de la sous-catégorie.');return true}
+  const slug=slugifyCategory(parent.slug+'-'+name);
+  const {error}=await db.from('subcategories').insert({category_id:parentId,name,slug,sort_order:Number.isFinite(sort)?sort:0,is_active:true});
+  if(error)toast('Création impossible : '+error.message);else{toast('Sous-catégorie créée.');await refreshCategoryAdmin()}
+  return true;
+ }
+ el=e.target.closest('[data-sub-save]');
+ if(el){
+  const id=el.dataset.subSave,name=$('[data-sub-name="'+id+'"]')?.value.trim()||'',parentId=$('[data-sub-parent="'+id+'"]')?.value||'',sort=Number($('[data-sub-sort="'+id+'"]')?.value||0),parent=adminCategories.find(c=>String(c.id)===String(parentId));
+  if(!name||!parent){toast('Nom ou catégorie principale invalide.');return true}
+  const {error}=await db.from('subcategories').update({name,category_id:parentId,slug:slugifyCategory(parent.slug+'-'+name),sort_order:Number.isFinite(sort)?sort:0}).eq('id',id);
+  if(error)toast('Modification impossible : '+error.message);else{toast('Sous-catégorie mise à jour.');await refreshCategoryAdmin()}
+  return true;
+ }
+ el=e.target.closest('[data-sub-toggle]');
+ if(el){
+  const id=el.dataset.subToggle,active=el.dataset.nextActive==='true';
+  const {error}=await db.from('subcategories').update({is_active:active}).eq('id',id);
+  if(error)toast('Statut non modifié : '+error.message);else{toast(active?'Sous-catégorie activée.':'Sous-catégorie désactivée.');await refreshCategoryAdmin()}
+  return true;
+ }
+ el=e.target.closest('[data-sub-delete]');
+ if(el){
+  const id=el.dataset.subDelete;
+  if(!confirm('Supprimer cette sous-catégorie ? Les produits qui y sont rattachés doivent d’abord être réaffectés.'))return true;
+  const usage=await db.from('products').select('id',{count:'exact',head:true}).eq('subcategory_id',id);
+  if(usage.error){toast('Vérification impossible : '+usage.error.message);return true}
+  if((usage.count||0)>0){toast('Suppression bloquée : '+usage.count+' produit(s) utilisent cette sous-catégorie. Réaffectez-les d’abord.');return true}
+  const {error}=await db.from('subcategories').delete().eq('id',id);
+  if(error)toast('Suppression impossible : '+error.message);else{toast('Sous-catégorie supprimée.');await refreshCategoryAdmin()}
+  return true;
+ }
+ return false;
+}
 function isRevenueOrder(o){return o.status==='delivered'||o.payment_status==='paid'}
 function orderDate(o){return new Date(o.created_at||Date.now())}
 function customerRows(){return adminCustomers}
@@ -291,7 +384,9 @@ function renderAdminTab(){
   host.innerHTML=`<div class="admin-section-head"><div><h4>Catalogue produits</h4><p>Vente directe : aucun stock n’est suivi ni contrôlé. Le prix de vente est facultatif lors d’une modification ; il reste obligatoire pour un nouveau produit.</p></div><span class="admin-count">${adminProducts.length} produits</span></div><section class="admin-card csv-import-card"><div class="admin-card-head"><h4>Importation massive CSV</h4><button type="button" id="csv-template" class="admin-edit">Télécharger le modèle CSV</button></div><p class="admin-note">Importez 1 000 produits ou plus. Colonnes utiles : name, category, price, promo_price, SKU, marque, description, image_url, published. Toute colonne stock éventuelle est ignorée. Séparateur ; ou , accepté. Traitement par lots de 100.</p><div class="csv-import-controls"><label>Choisir un fichier CSV<input type="file" id="csv-file" accept=".csv,text/csv"></label><label class="csv-update-option"><input type="checkbox" id="csv-update-existing"> Actualiser les produits existants si le SKU existe</label></div><div id="csv-preview" class="csv-preview" aria-live="polite">Aucun fichier sélectionné.</div><button type="button" class="btn btn-dark" id="csv-run" disabled>Confirmer l’importation</button></section><div class="admin-product-form"><label>Nom du produit<input id="p-name" placeholder="Nom du produit" required></label><label>Catégorie<select id="p-category">${opts}</select></label><label>Prix de vente (MAD) — facultatif lors d’une modification<input id="p-price" type="number" min="0.01" step="0.01" placeholder="Vide = conserver le prix actuel"></label><label>Marque (facultatif)<input id="p-brand" placeholder="Marque"></label><label>Référence SKU (facultatif)<input id="p-sku" placeholder="Référence"></label><label>Prix promotionnel (facultatif)<input id="p-promo" type="number" min="0.01" step="0.01" placeholder="Vide si aucune promotion"></label><label>URL photo (facultatif)<input id="p-image" type="url" placeholder="https://…"></label><label class="wide">Description (facultatif)<textarea id="p-desc"></textarea></label><input id="p-id" type="hidden"><button class="btn btn-dark" id="p-save">Ajouter le produit</button><button class="btn btn-light" id="p-cancel-edit" type="button" hidden>Annuler</button></div><div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Produit</th><th>Catégorie</th><th>Prix</th><th>Promotion</th><th>Publication</th><th></th></tr></thead><tbody>${adminProducts.map(p=>`<tr><td><b>${esc(p.name)}</b><small>${esc(p.sku||'Sans référence')}</small></td><td>${esc(p.category)}</td><td>${money(p.price)}</td><td>${p.promo_price?money(p.promo_price):'—'}</td><td>${p.published?'Publié':'Masqué'}</td><td><button class="admin-edit" data-edit-product="${esc(p.id)}">Modifier</button> <button class="admin-danger" data-delete="${esc(p.id)}">Supprimer</button></td></tr>`).join('')||'<tr><td colspan="6">Aucun produit.</td></tr>'}</tbody></table></div>`;
   $("#p-save").onclick=saveAdminProduct;
   $("#p-cancel-edit").onclick=()=>{["p-id","p-name","p-brand","p-sku","p-price","p-promo","p-image","p-desc"].forEach(id=>$("#"+id).value="");$("#p-save").textContent="Ajouter le produit";$("#p-cancel-edit").hidden=true};
- } else if(adminTab==='promotion'){
+ } else if(adminTab==='categories'){
+   renderCategoryAdmin();
+  } else if(adminTab==='promotion'){
   const pr=adminPromo||{active:true,discount_rate:5,starts_at:null,ends_at:null};
   host.innerHTML=`${adminPromoError?`<div class="admin-error">La table de campagne n’est pas disponible. Exécutez la migration 20261122_professional_commerce.sql dans Supabase. Détail : ${esc(adminPromoError)}</div>`:''}<div class="admin-card promotion-editor"><h4>Campagne Rmi-Dist</h4><p>La remise générale s'applique uniquement aux produits sans prix promotionnel. Un article déjà en promotion ne reçoit pas une deuxième réduction.</p><label class="admin-toggle"><input id="promo-active" type="checkbox" ${pr.active?'checked':''}> Campagne active</label><label>Taux de remise (%)<input id="promo-rate" type="number" min="0" max="90" step="0.5" value="${Number(pr.discount_rate||5)}"></label><div class="admin-form-grid"><label>Début de la campagne<input id="promo-start" type="datetime-local" value="${toLocalInput(pr.starts_at)}"></label><label>Fin de la campagne<input id="promo-end" type="datetime-local" value="${toLocalInput(pr.ends_at)}"></label></div><button class="btn btn-dark" id="promo-save">Enregistrer la campagne</button><p class="admin-note">Le serveur recalcule les prix et la remise au moment de la commande. Le montant envoyé par le navigateur n'est jamais considéré comme fiable.</p></div>`;
   $("#promo-save").onclick=savePromotion;
@@ -360,6 +455,7 @@ document.addEventListener('change',async e=>{
 });
 document.addEventListener("click",async e=>{
  if(e.target.closest("#place-order")){await submitOrder();return}
+  if(db&&isAdmin&&await handleCategoryAdminClick(e))return;
  const printBtn=e.target.closest('[data-print-order]');
  if(printBtn){const order=adminOrders.find(o=>String(o.id)===printBtn.dataset.printOrder);if(order)printOrder(order);return}
  const emailBtn=e.target.closest('[data-email-order]');
