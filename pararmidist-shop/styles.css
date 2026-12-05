@@ -238,3 +238,228 @@ footer{background:#720021;color:#fff;padding:28px clamp(20px,7vw,110px) 16px}
 .brand-text{display:flex;align-items:center;gap:10px;text-decoration:none;color:#760027;width:auto;min-width:220px}.brand-lotus{font-size:44px;line-height:1;color:#d62969;text-shadow:0 2px 0 #bd8740}.brand-wordmark{font-family:"Playfair Display",serif;font-size:36px;font-weight:700;line-height:1}.brand-wordmark small{display:block;font-family:"Playfair Display",serif;font-size:11px;font-style:italic;text-align:center;color:#8b2446;letter-spacing:.3px}.brand-badge{display:inline-grid;justify-items:center;gap:2px;color:#78002d;font-family:"Playfair Display",serif;font-size:27px}.brand-badge small{font-family:"DM Sans",sans-serif;font-size:9px;color:#8b5b69}
 .hero-redesign{position:relative;isolation:isolate;display:flex;align-items:center;justify-content:space-between;min-height:310px;padding:35px clamp(24px,7vw,105px);overflow:hidden;background:radial-gradient(circle at 82% 35%,#fff 0,transparent 26%),radial-gradient(circle at 8% 95%,#f7b2c7 0,transparent 34%),linear-gradient(110deg,#fff0f4 0%,#ffdce6 52%,#f5b3c6 100%)}.hero-redesign:before,.hero-redesign:after{content:"✿";position:absolute;z-index:-1;color:#e56a91;opacity:.18;font-size:180px}.hero-redesign:before{left:-25px;bottom:-70px}.hero-redesign:after{right:5%;top:-75px;font-size:130px}.hero-copy{position:relative;z-index:2;max-width:48%;color:#65001f}.hero-kicker{font-size:10px;letter-spacing:.22em;font-weight:800;color:#a35e36}.hero-copy h1{font-family:"Playfair Display",serif;font-size:clamp(44px,6vw,76px);line-height:1;margin:8px 0;color:#760027}.hero-tagline{font-family:"Playfair Display",serif;font-size:clamp(20px,2.5vw,30px);font-style:italic;line-height:1.25;color:#7b173c}.hero-products{position:relative;z-index:1;display:flex;align-items:flex-end;justify-content:center;gap:14px;width:44%;height:250px}.hero-bottle,.hero-jar{position:relative;display:flex;align-items:center;justify-content:center;text-align:center;font-size:10px;font-weight:800;letter-spacing:.08em;color:#8b2446;box-shadow:0 15px 24px #71002025,inset 0 0 0 2px #ffffffb0}.hero-bottle{width:82px;height:190px;border-radius:18px 18px 12px 12px;background:linear-gradient(90deg,#f9e8ed,#fff 40%,#eab8c7);border:2px solid #e7b2c2}.hero-bottle:before{content:"";position:absolute;top:-22px;width:28px;height:23px;border-radius:6px 6px 0 0;background:linear-gradient(90deg,#9a6b3e,#f3d39c,#a46d37)}.bottle-cleanser{height:215px;background:linear-gradient(90deg,#e8f5fa,#fff 48%,#cde7f2)}.bottle-serum{background:linear-gradient(90deg,#501329,#24101b 45%,#9c5b71);color:#fff}.hero-jar{width:112px;height:85px;border-radius:14px 14px 25px 25px;background:linear-gradient(90deg,#f3dce3,#fff 45%,#e7bdc9)}.hero-jar:before{content:"";position:absolute;top:-12px;left:-2px;right:-2px;height:14px;border-radius:7px;background:linear-gradient(90deg,#9b6c40,#f7d9a1,#9b6c40)}.hero-assurances{position:absolute;right:18px;top:18px;display:grid;gap:8px;color:#6e1232;font-size:11px}.hero-assurances span{padding:9px 12px;border:1px solid #ffffffa8;border-radius:20px;background:#fff8}.hero-redesign .btn{margin-top:12px}
 @media(max-width:700px){.brand-text{min-width:0}.brand-lotus{font-size:32px}.brand-wordmark{font-size:27px}.brand-wordmark small{font-size:9px}.hero-redesign{min-height:290px;padding:22px 18px;align-items:flex-start}.hero-copy{max-width:62%}.hero-copy h1{font-size:42px}.hero-tagline{font-size:19px}.hero-products{position:absolute;right:6px;bottom:5px;width:45%;height:170px;gap:6px}.hero-bottle{width:49px;height:130px;font-size:7px}.bottle-cleanser{height:150px}.hero-jar{width:66px;height:55px;font-size:7px}.hero-assurances{display:none}.hero-redesign .btn{font-size:10px;padding:10px 12px}}
+
+.order-success-confirmed{display:block;width:100%;margin:14px 0 10px;padding:13px 16px;border:0;border-radius:12px;background:#168c48;color:#fff;font:700 14px "DM Sans",sans-serif;box-shadow:0 5px 14px #168c4830;cursor:default;opacity:1}
+.order-success-confirmed:disabled{background:#168c48;color:#fff;opacity:1}
+
+
+/* Sélecteur de langue et choix du paiement */
+.language-switch{display:flex;align-items:center;gap:3px;padding:3px;border:1px solid #efd0da;border-radius:999px;background:#fff7f9}
+.language-switch button{border:0;border-radius:999px;padding:6px 9px;background:transparent;color:#78052c;font:700 10px "DM Sans",sans-serif;cursor:pointer}
+.language-switch button[aria-pressed="true"]{background:#8e0732;color:#fff}
+.payment-choice{display:grid;gap:10px;margin:14px 0;padding:13px;border:1px solid #efd3dc;border-radius:12px;background:#fffafd}
+.payment-choice legend{padding:0 5px;color:#79002d;font-weight:700;font-size:12px}
+.payment-choice label{display:flex;align-items:flex-start;gap:9px;color:#6e3448;font-size:12px;line-height:1.5}
+.payment-choice input{accent-color:#8e0732;margin-top:3px}
+.payment-choice small{display:block;color:#96717e;font-size:10px}
+html[dir="rtl"] body{text-align:right}
+html[dir="rtl"] .site-header,html[dir="rtl"] .main-nav,html[dir="rtl"] .header-actions{direction:rtl}
+@media(max-width:700px){.language-switch button{padding:5px 7px}.header-actions{gap:6px}}
+
+
+/* Rmi-Dist — vague rose et champagne doré, visible et progressive */
+:root{
+  --gold:#d9a64f;
+  --gold-light:#ffe7a8;
+}
+@keyframes rmiGoldWave{
+  0%{background-position:0% 50%,100% 50%,50% 50%}
+  50%{background-position:100% 50%,0% 50%,50% 50%}
+  100%{background-position:0% 50%,100% 50%,50% 50%}
+}
+@keyframes rmiGoldShimmer{
+  0%,100%{opacity:.48;transform:translateX(-7%) skewX(-9deg)}
+  50%{opacity:.82;transform:translateX(7%) skewX(-9deg)}
+}
+/* Le rose reste la base ; des rubans champagne traversent la bannière en vague. */
+.hero-redesign{
+  isolation:isolate;
+  background:
+    radial-gradient(ellipse 44% 75% at 78% 28%,rgba(255,225,153,.78) 0%,rgba(246,198,111,.38) 35%,transparent 76%),
+    radial-gradient(ellipse 58% 62% at 18% 100%,rgba(255,220,164,.76) 0%,rgba(242,190,113,.34) 43%,transparent 78%),
+    linear-gradient(112deg,#fff0f4 0%,#ffdce6 38%,#f5c4b9 61%,#f6d99e 78%,#f7b8ca 100%);
+  background-size:180% 180%,190% 190%,220% 220%;
+  animation:rmiGoldWave 22s ease-in-out infinite;
+}
+.hero-redesign:after{
+  content:"";
+  position:absolute;
+  z-index:0;
+  pointer-events:none;
+  left:-12%;
+  right:-12%;
+  top:48%;
+  height:48%;
+  border-radius:48% 52% 0 0 / 30% 38% 0 0;
+  background:linear-gradient(178deg,transparent 0%,rgba(255,239,190,.08) 16%,rgba(238,190,103,.34) 38%,rgba(255,232,174,.62) 53%,rgba(214,157,75,.2) 68%,transparent 100%);
+  filter:blur(17px);
+  animation:rmiGoldShimmer 14s ease-in-out infinite;
+}
+.hero-redesign .hero-copy,.hero-redesign .hero-products,.hero-redesign .hero-assurances{z-index:2}
+/* La vague se prolonge sous le carrousel des marques sans toucher aux logos. */
+.brand-band,
+.brand-marquee,.brand-marquee-wrap,.brand-logo-track,.brand-logos,
+.brands-marquee,.brands-strip,.logo-marquee,.brand-carousel{
+  background-image:
+    radial-gradient(ellipse at 82% 0%,rgba(255,222,147,.68),transparent 54%),
+    linear-gradient(105deg,#fff0f4 0%,#fbd8df 38%,#f4d49c 68%,#ffe7b3 82%,#f9c5d1 100%) !important;
+  background-size:190% 190%,220% 220%;
+  animation:rmiGoldWave 26s ease-in-out infinite;
+}
+@media(prefers-reduced-motion:reduce){
+  .hero-redesign,.hero-redesign:after,.brand-band,
+  .brand-marquee,.brand-marquee-wrap,.brand-logo-track,.brand-logos,
+  .brands-marquee,.brands-strip,.logo-marquee,.brand-carousel{animation:none!important}
+}
+
+
+/* Case d’acceptation obligatoire avant commande */
+.terms-acceptance{display:flex;align-items:flex-start;gap:10px;margin:14px 0;padding:12px;border:1px solid #efd3dc;border-radius:10px;background:#fff7f9;color:#6e3448;font-size:12px;line-height:1.55}
+.terms-acceptance input{flex:0 0 auto;width:16px;height:16px;margin-top:2px;accent-color:#8e0732}
+.terms-acceptance span{display:block}
+
+/* Administration hierarchique des categories et sous-categories */
+.category-create-card,.category-admin-card{margin:16px 0;padding:18px;border:1px solid #efd6dd;border-radius:15px;background:#fff}
+.category-create-card h4,.category-admin-card h4{margin:0 0 12px;color:var(--wine)}
+.category-create-row,.category-edit-row,.subcategory-create-row{display:grid;grid-template-columns:minmax(180px,1.8fr) minmax(90px,.5fr) auto;gap:12px;align-items:end}
+.category-edit-row{grid-template-columns:minmax(180px,1.8fr) minmax(90px,.5fr) auto auto;margin:14px 0}
+.category-create-row label,.category-edit-row label,.subcategory-create-row label,.subcategory-admin-row label{display:flex;flex-direction:column;gap:6px;font-size:12px;font-weight:700;color:#71485a}
+.category-create-row input,.category-edit-row input,.subcategory-create-row input,.subcategory-admin-row input,.subcategory-admin-row select{width:100%;min-width:0;padding:10px 11px;border:1px solid #e9cbd4;border-radius:9px;background:#fff;color:#482336}
+.category-admin-head{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:12px}
+.category-admin-head h4{margin:4px 0}
+.category-admin-head small{color:#866d77}
+.category-admin-kicker{font-size:10px;letter-spacing:.12em;font-weight:800;color:var(--gold)}
+.subcategory-admin-list{border-top:1px solid #f1dce2;margin-top:12px;padding-top:12px}
+.subcategory-admin-title{display:flex;justify-content:space-between;gap:12px;margin-bottom:10px;color:#71485a;font-size:13px}
+.subcategory-admin-title span,.category-delete-block-note{color:#927783;font-size:11px}
+.subcategory-admin-row{display:grid;grid-template-columns:minmax(150px,1.3fr) minmax(150px,1.2fr) 75px auto auto auto;gap:9px;align-items:end;padding:10px 0;border-top:1px solid #f7e9ed}
+.subcategory-product-count{font-size:10px;color:#907783;align-self:center}
+.subcategory-create-row{grid-template-columns:minmax(160px,1.5fr) 85px auto;margin-top:14px;padding-top:14px;border-top:1px dashed #e9ccd5}
+.category-delete-block-note{margin:14px 0 0;padding:9px 11px;background:#fff8fa;border-radius:8px}
+@media(max-width:850px){
+ .category-create-row,.category-edit-row,.subcategory-create-row{grid-template-columns:1fr 100px}
+ .category-create-row button,.category-edit-row button,.subcategory-create-row button{grid-column:1/-1}
+ .subcategory-admin-row{grid-template-columns:1fr 1fr}
+ .subcategory-admin-row button{width:100%}
+ .category-admin-head{align-items:flex-start}
+}
+@media(max-width:520px){
+ .category-admin-card,.category-create-card{padding:13px}
+ .category-create-row,.category-edit-row,.subcategory-create-row,.subcategory-admin-row{grid-template-columns:1fr}
+ .category-admin-head,.subcategory-admin-title{flex-direction:column;align-items:flex-start}
+}
+
+/* Administration hierarchique des categories et sous-categories */
+.category-create-card,.category-admin-card{margin:16px 0;padding:18px;border:1px solid #efd6dd;border-radius:15px;background:#fff}
+.category-create-card h4,.category-admin-card h4{margin:0 0 12px;color:var(--wine)}
+.category-create-row,.category-edit-row,.subcategory-create-row{display:grid;grid-template-columns:minmax(180px,1.8fr) minmax(90px,.5fr) auto;gap:12px;align-items:end}
+.category-edit-row{grid-template-columns:minmax(180px,1.8fr) minmax(90px,.5fr) auto auto;margin:14px 0}
+.category-create-row label,.category-edit-row label,.subcategory-create-row label,.subcategory-admin-row label{display:flex;flex-direction:column;gap:6px;font-size:12px;font-weight:700;color:#71485a}
+.category-create-row input,.category-edit-row input,.subcategory-create-row input,.subcategory-admin-row input,.subcategory-admin-row select{width:100%;min-width:0;padding:10px 11px;border:1px solid #e9cbd4;border-radius:9px;background:#fff;color:#482336}
+.category-admin-head{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:12px}
+.category-admin-head h4{margin:4px 0}
+.category-admin-head small{color:#866d77}
+.category-admin-kicker{font-size:10px;letter-spacing:.12em;font-weight:800;color:var(--gold)}
+.subcategory-admin-list{border-top:1px solid #f1dce2;margin-top:12px;padding-top:12px}
+.subcategory-admin-title{display:flex;justify-content:space-between;gap:12px;margin-bottom:10px;color:#71485a;font-size:13px}
+.subcategory-admin-title span,.category-delete-block-note{color:#927783;font-size:11px}
+.subcategory-admin-row{display:grid;grid-template-columns:minmax(150px,1.3fr) minmax(150px,1.2fr) 75px auto auto auto;gap:9px;align-items:end;padding:10px 0;border-top:1px solid #f7e9ed}
+.subcategory-product-count{font-size:10px;color:#907783;align-self:center}
+.subcategory-create-row{grid-template-columns:minmax(160px,1.5fr) 85px auto;margin-top:14px;padding-top:14px;border-top:1px dashed #e9ccd5}
+.category-delete-block-note{margin:14px 0 0;padding:9px 11px;background:#fff8fa;border-radius:8px}
+@media(max-width:850px){
+ .category-create-row,.category-edit-row,.subcategory-create-row{grid-template-columns:1fr 100px}
+ .category-create-row button,.category-edit-row button,.subcategory-create-row button{grid-column:1/-1}
+ .subcategory-admin-row{grid-template-columns:1fr 1fr}
+ .subcategory-admin-row button{width:100%}
+ .category-admin-head{align-items:flex-start}
+}
+@media(max-width:520px){
+ .category-admin-card,.category-create-card{padding:13px}
+ .category-create-row,.category-edit-row,.subcategory-create-row,.subcategory-admin-row{grid-template-columns:1fr}
+ .category-admin-head,.subcategory-admin-title{flex-direction:column;align-items:flex-start}
+}
+
+
+/* Rmi-Dist — finition rose poudré & doré animée, sans modifier les fonctions du site */
+@keyframes rmiRoseGoldFlow {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+@keyframes rmiGoldGlow {
+  0%, 100% { box-shadow: 0 4px 14px rgba(142,7,50,.10), 0 0 0 rgba(193,138,67,0); }
+  50% { box-shadow: 0 7px 22px rgba(142,7,50,.16), 0 0 18px rgba(193,138,67,.18); }
+}
+.site-header {
+  background-size: 220% 220%;
+  animation: rmiRoseGoldFlow 24s ease-in-out infinite;
+}
+.main-nav {
+  background-size: 220% 220%;
+  animation: rmiRoseGoldFlow 30s ease-in-out infinite;
+}
+.category-card, .product-card {
+  border-color: rgba(193,138,67,.42);
+  transition: transform .24s ease, box-shadow .24s ease, border-color .24s ease;
+}
+.category-card:hover, .product-card:hover {
+  border-color: var(--gold);
+  box-shadow: 0 10px 25px rgba(101,0,31,.15), 0 0 14px rgba(193,138,67,.16);
+}
+.btn-dark {
+  background-size: 220% 220%;
+  background-image: linear-gradient(110deg, #760027, #a80b43, #c18a43, #8e0732);
+  animation: rmiRoseGoldFlow 16s ease-in-out infinite;
+}
+.ornament-heading span {
+  background-size: 220% 100%;
+  animation: rmiRoseGoldFlow 20s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .site-header, .main-nav, .btn-dark, .ornament-heading span {
+    animation: none !important;
+  }
+  .category-card, .product-card { transition: none !important; }
+}
+
+
+/* Univers visuel rose & or — animation du bandeau d'accueil */
+@keyframes rmiHeroBreath {
+  0%, 100% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+}
+@keyframes rmiBottleFloat {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(-9px) rotate(1deg); }
+}
+@keyframes rmiPetalDrift {
+  0%, 100% { transform: translate3d(0,0,0) rotate(0deg); opacity: .14; }
+  50% { transform: translate3d(-12px,-10px,0) rotate(12deg); opacity: .27; }
+}
+.hero-redesign {
+  background-size: 180% 180%;
+  animation: rmiHeroBreath 24s ease-in-out infinite;
+  border-top: 1px solid rgba(193,138,67,.45);
+  border-bottom: 1px solid rgba(193,138,67,.45);
+}
+.hero-redesign:before, .hero-redesign:after {
+  text-shadow: 0 5px 18px rgba(193,138,67,.16);
+  animation: rmiPetalDrift 13s ease-in-out infinite;
+}
+.hero-redesign:after { animation-delay: -6.5s; }
+.hero-bottle, .hero-jar {
+  border-color: rgba(193,138,67,.7);
+  animation: rmiBottleFloat 5.5s ease-in-out infinite;
+}
+.hero-bottle.bottle-cleanser { animation-delay: -1.8s; }
+.hero-jar { animation-delay: -3.2s; }
+.hero-copy h1 { text-shadow: 0 3px 0 rgba(193,138,67,.13); }
+.hero-assurances span {
+  border-color: rgba(193,138,67,.45);
+  box-shadow: 0 4px 14px rgba(101,0,31,.06);
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-redesign, .hero-redesign:before, .hero-redesign:after,
+  .hero-bottle, .hero-jar { animation: none !important; }
+}
