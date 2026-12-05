@@ -218,6 +218,66 @@ create table public.customer_directory (
 create index customer_directory_last_order_idx on public.customer_directory(last_order_at desc);
 create index customer_directory_name_idx on public.customer_directory(lower(full_name));
 
+-- Stock and after-sales history retained for audit/migration only.
+-- Deliberately no triggers: inserting a historical movement never changes products.stock.
+create table public.stock_movements (
+  id uuid primary key default gen_random_uuid(),
+  product_id uuid not null references public.products(id) on delete restrict,
+  order_id uuid references public.orders(id) on delete set null,
+  movement_type text not null check (movement_type in ('sale','return','exchange_in','exchange_out','loss','adjustment','cancellation')),
+  quantity_change integer not null check (quantity_change <> 0),
+  reason text,
+  unit_cost numeric check (unit_cost is null or unit_cost >= 0),
+  reference_key text not null unique,
+  notes text,
+  created_by uuid references auth.users(id) on delete set null,
+  created_at timestamptz not null default now()
+);
+create index stock_movements_created_at_desc_idx on public.stock_movements(created_at desc);
+create index stock_movements_order_id_idx on public.stock_movements(order_id);
+create index stock_movements_product_created_at_idx on public.stock_movements(product_id, created_at desc);
+
+create table public.stock_losses (
+  id uuid primary key default gen_random_uuid(),
+  product_id uuid not null references public.products(id) on delete restrict,
+  quantity integer not null check (quantity > 0),
+  reason text not null check (reason in ('casse','expire','endommage','perdu','inutilisable')),
+  unit_cost numeric not null default 0 check (unit_cost >= 0),
+  loss_value numeric generated always as (quantity::numeric * unit_cost) stored,
+  notes text,
+  idempotency_key text not null unique,
+  created_by uuid references auth.users(id) on delete set null,
+  created_at timestamptz not null default now()
+);
+create index stock_losses_product_created_at_idx on public.stock_losses(product_id, created_at desc);
+
+create table public.order_returns (
+  id uuid primary key default gen_random_uuid(),
+  order_id uuid not null references public.orders(id) on delete restrict,
+  product_id uuid not null references public.products(id) on delete restrict,
+  quantity integer not null check (quantity > 0),
+  reason text not null,
+  idempotency_key text not null unique,
+  notes text,
+  created_by uuid references auth.users(id) on delete set null,
+  created_at timestamptz not null default now()
+);
+
+create table public.product_exchanges (
+  id uuid primary key default gen_random_uuid(),
+  order_id uuid not null references public.orders(id) on delete restrict,
+  returned_product_id uuid not null references public.products(id) on delete restrict,
+  replacement_product_id uuid not null references public.products(id) on delete restrict,
+  quantity integer not null check (quantity > 0),
+  idempotency_key text not null unique,
+  notes text,
+  created_by uuid references auth.users(id) on delete set null,
+  created_at timestamptz not null default now(),
+  constraint product_exchanges_distinct_products check (returned_product_id <> replacement_product_id)
+);
+create index order_returns_order_id_idx on public.order_returns(order_id);
+create index product_exchanges_order_id_idx on public.product_exchanges(order_id);
+
 create or replace function public.normalize_customer_phone(p_phone text)
 returns text language plpgsql immutable set search_path = ''
 as $$
@@ -336,6 +396,10 @@ alter table public.shipping_rates enable row level security;
 alter table public.brands enable row level security;
 alter table public.advertisements enable row level security;
 alter table public.customer_directory enable row level security;
+alter table public.stock_movements enable row level security;
+alter table public.stock_losses enable row level security;
+alter table public.order_returns enable row level security;
+alter table public.product_exchanges enable row level security;
 
 create policy categories_public_read on public.categories for select to anon, authenticated using (true);
 create policy categories_admin_insert on public.categories for insert to authenticated with check ((select public.is_admin()));
@@ -390,6 +454,10 @@ create policy advertisements_admin_delete on public.advertisements for delete to
 
 create policy customer_directory_admin_read on public.customer_directory for select to authenticated
 using ((select public.is_admin()));
+create policy stock_movements_admin_read on public.stock_movements for select to authenticated using ((select public.is_admin()));
+create policy stock_losses_admin_read on public.stock_losses for select to authenticated using ((select public.is_admin()));
+create policy order_returns_admin_read on public.order_returns for select to authenticated using ((select public.is_admin()));
+create policy product_exchanges_admin_read on public.product_exchanges for select to authenticated using ((select public.is_admin()));
 
 grant select on public.categories, public.subcategories to anon, authenticated;
 grant select on public.products to anon, authenticated;
@@ -400,6 +468,7 @@ grant select, insert, update, delete on public.shipping_rates to authenticated;
 grant select, insert, update, delete on public.brands to authenticated;
 grant select, insert, update, delete on public.advertisements to authenticated;
 grant select on public.customer_directory to authenticated;
+grant select on public.stock_movements, public.stock_losses, public.order_returns, public.product_exchanges to authenticated;
 grant select on public.customers to authenticated;
 
 commit;
@@ -410,4 +479,4 @@ commit;
 -- 2. Set Edge Function secrets SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY only in Supabase.
 -- 3. Deploy create-order only after schema and tests are complete.
 -- 4. Import the data separately from a local backup; do not commit customer/order data to Git.
--- 5. No stock movement triggers, stock checks, or stock deductions are installed here.
+-- 5. Historical stock/returns/exchanges tables are retained for read-only admin audit. No stock movement triggers, stock checks, or stock deductions are installed here.
