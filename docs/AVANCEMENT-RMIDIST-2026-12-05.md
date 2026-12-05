@@ -7,6 +7,8 @@ Le schéma initial a été appliqué avec succès, puis deux migrations complém
 - `rmi_dist_core_bootstrap_20261205`
 - `profiles_customer_metadata_20261205`
 - `core_fk_indexes_20261205`
+- `products_sku_unique_constraint_20261205`
+- `product_business_rules_20261205`
 
 Vérifications effectuées après application :
 - 14 tables publiques métier présentes et RLS activé sur chacune.
@@ -47,7 +49,7 @@ Les contrôles préalables ont trouvé 1 344 produits avec prix valides, catégo
 - Les 5 anciens mouvements sont conservés dans la table d'historique.
 
 ## Prix et remise
-Le code boutique a été ajusté pour pouvoir afficher un prix de référence barré et un pourcentage pour les produits disposant d'une référence de prix automatique. Cependant, l'audit des 1 344 produits montre actuellement :
+Le garde-fou SQL fournisseur d'origine est restauré : un produit en mode automatique doit fournir un prix barré et une URL HTTPS parauniversdiscount.ma ; le prix boutique est alors calculé à 62 % du prix barré (remise 38 %). Les règles de promotion et de vérification LACDP sont aussi réactivées. Le code boutique affiche le prix de référence barré et le pourcentage calculé pour ces produits. Cependant, l'audit des 1 344 produits montre actuellement :
 - 0 produit en `price_mode = 'automatic'`
 - 0 produit avec `competitor_reference_price` renseigné
 - 43 produits avec `competitor_average_price` renseigné
@@ -56,10 +58,10 @@ Il ne faut donc pas inventer un ancien prix pour afficher artificiellement une r
 
 ## Ce qui reste à faire
 1. Créer/inviter le compte administrateur dans le projet cible et lui attribuer le rôle après vérification.
-2. Déployer la fonction Edge `create-order` et vérifier ses secrets côté Supabase.
-3. Tester l'inscription, connexion admin, catalogue, import CSV, commande et annulation.
-4. Vérifier la règle exacte du prix initial et de la remise de 38 % avant de généraliser l'affichage.
-5. Basculer `app.js` de l'ancienne URL Supabase vers la nouvelle URL et la clé publishable du projet cible.
-6. Créer et déployer le site Netlify.
+2. Tester l'inscription, connexion admin, catalogue, import CSV, commande et annulation.
+3. Vérifier les données d'origine du prix barré pour les produits non encore en mode automatique.
+4. Créer et déployer le site Netlify.
+6. Effectuer les tests fonctionnels de bout en bout sur la fonction `create-order` (l'Edge Function est déployée, mais son appel n'a pas encore été testé depuis un navigateur).
+7. Créer et déployer le site Netlify.
 
 Aucun déploiement Netlify n'a été effectué. L'ancienne base n'a pas été supprimée ni modifiée.
