@@ -43,8 +43,8 @@ begin
   ) then
     raise exception 'Migration annulee : products.subcategory_id est introuvable.';
   end if;
-end
-$$;
+end;
+$;
 
 alter table public.categories
   add column if not exists sort_order integer not null default 0,
