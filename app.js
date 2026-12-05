@@ -5,7 +5,7 @@ const $ = s => document.querySelector(s);
 let db = null, products = [], categoryCatalog = [], subcategoryCatalog = [], shippingRates = [], cart = JSON.parse(localStorage.getItem("prd-cart")||"[]"), isAdmin = false;
 let promoConfig = {active:false, discount_rate:5, starts_at:null, ends_at:null};
 let promoConfigLoaded = false;
-let adminOrders = [], adminProducts = [], adminCustomers = [], adminCategories = [], adminSubcategories = [], adminCategoryError = null, adminPromo = null, adminPromoError = null, adminTab = "overview";
+let adminOrders = [], adminProducts = [], adminCustomers = [], adminCategories = [], adminSubcategories = [], adminAds = [], adminBrands = [], adminCategoryError = null, adminPromo = null, adminPromoError = null, adminTab = "overview";
 let csvImportRows = [], csvImportFileName = "", csvValidationErrors = [];
 let advertisements = [], brands = [];
 let favoriteIds = [];
@@ -270,7 +270,7 @@ const statusLabel=s=>({pending:"En attente",confirmed:"Confirmée",preparing:"En
 function adminDashboard(){
  adminTab="overview";
  $("#admin-modal").classList.add("admin-modal-wide");
- $("#admin-content").innerHTML=`<div class="admin-shell"><div class="admin-topline"><div><p class="eyebrow">CENTRE DE PILOTAGE</p><h3>Gestion Rmi-Dist</h3><p class="admin-hint">Vue centralisée de votre activité commerciale. Les données proviennent de Supabase.</p></div><button class="btn btn-light" id="admin-refresh">Actualiser</button></div><nav class="admin-tabs" aria-label="Navigation administration"><button data-admin-tab="overview" class="active">Vue générale</button><button data-admin-tab="orders">Commandes</button><button data-admin-tab="customers">Clients</button><button data-admin-tab="products">Produits</button><button data-admin-tab="categories">Catégories</button><button data-admin-tab="promotion">Promotions</button><button data-admin-tab="reports">Rapports</button></nav><div id="admin-workspace"><div class="admin-loading">Chargement des données commerciales…</div></div><div class="admin-footer"><span>Session administrateur sécurisée</span><button class="btn btn-light" id="admin-logout">Déconnexion</button></div></div>`;
+ $("#admin-content").innerHTML=`<div class="admin-shell"><div class="admin-topline"><div><p class="eyebrow">CENTRE DE PILOTAGE</p><h3>Gestion Rmi-Dist</h3><p class="admin-hint">Vue centralisée de votre activité commerciale. Les données proviennent de Supabase.</p></div><button class="btn btn-light" id="admin-refresh">Actualiser</button></div><nav class="admin-tabs" aria-label="Navigation administration"><button data-admin-tab="overview" class="active">Vue générale</button><button data-admin-tab="orders">Commandes</button><button data-admin-tab="customers">Clients</button><button data-admin-tab="products">Produits</button><button data-admin-tab="categories">Catégories</button><button data-admin-tab="promotion">Promotions</button><button data-admin-tab="ads">Publicités</button><button data-admin-tab="brands">Marques</button><button data-admin-tab="reports">Rapports</button></nav><div id="admin-workspace"><div class="admin-loading">Chargement des données commerciales…</div></div><div class="admin-footer"><span>Session administrateur sécurisée</span><button class="btn btn-light" id="admin-logout">Déconnexion</button></div></div>`;
  $("#admin-refresh").onclick=loadAdminData;
  $("#admin-logout").onclick=async()=>{await db.auth.signOut();isAdmin=false;$("#admin-modal").classList.remove("admin-modal-wide");adminLogin()};
  loadAdminData();
@@ -317,13 +317,15 @@ function buildCustomerDirectoryFromOrders(orders,profiles=[]){
 }
 async function loadAdminData(){
  if(!db||!isAdmin)return;
- const [ordersRes,productsResult,promoRes,categoriesRes,subcategoriesRes,profilesRes]=await Promise.all([
+ const [ordersRes,productsResult,promoRes,categoriesRes,subcategoriesRes,profilesRes,adsRes,brandsRes]=await Promise.all([
   fetchAllRows(()=>db.from("orders").select("*").order("created_at",{ascending:false}).order("id",{ascending:true})).then(data=>({data,error:null})).catch(error=>({data:null,error})),
   fetchAllRows(()=>db.from("products").select("*").order("created_at",{ascending:false}).order("id",{ascending:true})).then(data=>({data,error:null})).catch(error=>({data:null,error})),
   db.from("promotion_settings").select("*").eq("id",1).maybeSingle(),
   db.from("categories").select("*"),
   db.from("subcategories").select("*"),
-  db.from("profiles").select("*")
+  db.from("profiles").select("*"),
+  db.from("advertisements").select("*").order("sort_order"),
+  db.from("brands").select("*").order("sort_order")
  ]);
  if(ordersRes.error||productsResult.error){$("#admin-workspace").innerHTML=`<div class="admin-error">Impossible de charger les données : ${esc(ordersRes.error?.message||productsResult.error?.message||'Erreur Supabase')}. Vérifiez les tables orders et products ainsi que les droits Supabase.</div>`;return}
  adminOrders=ordersRes.data||[];
@@ -334,6 +336,10 @@ async function loadAdminData(){
  adminCategoryError=categoriesRes.error?.message||subcategoriesRes.error?.message||null;
  adminCategories=(categoriesRes.data||[]).slice().sort(sortByDisplayOrder);
  adminSubcategories=(subcategoriesRes.data||[]).slice().sort(sortByDisplayOrder);
+ adminAds=(adsRes.data||[]).slice().sort(sortByDisplayOrder);adminBrands=(brandsRes.data||[]).slice().sort(sortByDisplayOrder);
+ if(adsRes.error)console.warn("Publicités non chargées :",adsRes.error.message);
+ if(brandsRes.error)console.warn("Marques non chargées :",brandsRes.error.message);
+ advertisements=adminAds;brands=adminBrands;renderAdvertisements();renderBrands();
  if(adminPromo)promoConfig=adminPromo;
  renderAdminTab();
 }
@@ -522,11 +528,73 @@ function renderAdminTab(){
   const pr=adminPromo||{active:true,discount_rate:5,starts_at:null,ends_at:null};
   host.innerHTML=`${adminPromoError?`<div class="admin-error">La table de campagne n’est pas disponible. Exécutez la migration 20261122_professional_commerce.sql dans Supabase. Détail : ${esc(adminPromoError)}</div>`:''}<div class="admin-card promotion-editor"><h4>Campagne Rmi-Dist</h4><p>La remise générale s'applique uniquement aux produits sans prix promotionnel. Un article déjà en promotion ne reçoit pas une deuxième réduction.</p><label class="admin-toggle"><input id="promo-active" type="checkbox" ${pr.active?'checked':''}> Campagne active</label><label>Taux de remise (%)<input id="promo-rate" type="number" min="0" max="90" step="0.5" value="${Number(pr.discount_rate||5)}"></label><div class="admin-form-grid"><label>Début de la campagne<input id="promo-start" type="datetime-local" value="${toLocalInput(pr.starts_at)}"></label><label>Fin de la campagne<input id="promo-end" type="datetime-local" value="${toLocalInput(pr.ends_at)}"></label></div><button class="btn btn-dark" id="promo-save">Enregistrer la campagne</button><p class="admin-note">Le serveur recalcule les prix et la remise au moment de la commande. Le montant envoyé par le navigateur n'est jamais considéré comme fiable.</p></div>`;
   $("#promo-save").onclick=savePromotion;
+ } else if(adminTab==='ads'){
+  renderAdvertisementAdmin();
+ } else if(adminTab==='brands'){
+  renderBrandAdmin();
  } else if(adminTab==='reports'){
   host.innerHTML=`<div class="admin-section-head"><div><h4>Rapports commerciaux</h4><p>Choisissez une période pour analyser les commandes et les ventes.</p></div><button class="btn btn-light" id="report-print">Imprimer / Enregistrer en PDF</button></div><div class="report-filters"><label>Du<input id="report-from" type="date"></label><label>Au<input id="report-to" type="date"></label><button class="btn btn-dark" id="report-apply">Appliquer</button></div><div id="report-result">${renderReportHtml(adminOrders)}</div>`;
   $("#report-apply").onclick=()=>{$("#report-result").innerHTML=renderReportHtml(filteredOrders())};
   $("#report-print").onclick=()=>window.print();
  }
+}
+function renderAdvertisementAdmin(){
+ const host=$("#admin-workspace");if(!host)return;
+ let html='<div class="admin-section-head"><div><h4>Gestion des publicités</h4><p>Les annonces actives et planifiées sont affichées sur la boutique.</p></div><span class="admin-count">'+adminAds.length+' annonce(s)</span></div>';
+ html+='<section class="admin-card"><h4>Ajouter une publicité</h4><div class="admin-form-grid"><label>Titre<input id="ad-new-title" maxlength="120"></label><label>Texte du bouton<input id="ad-new-button" maxlength="40" value="Découvrir"></label><label>Image URL<input id="ad-new-image" type="url" placeholder="https://..."></label><label>Lien URL<input id="ad-new-link" type="url" placeholder="https://..."></label><label>Ordre<input id="ad-new-sort" type="number" value="0"></label></div><label>Texte descriptif<textarea id="ad-new-body" rows="2"></textarea></label><label class="admin-toggle"><input id="ad-new-active" type="checkbox" checked> Publicité active</label><div class="admin-form-grid"><label>Début<input id="ad-new-start" type="datetime-local"></label><label>Fin<input id="ad-new-end" type="datetime-local"></label></div><button class="btn btn-dark" type="button" data-ad-create>Ajouter la publicité</button></section>';
+ adminAds.forEach(ad=>{
+  html+='<section class="admin-card"><div class="admin-section-head"><h4>'+esc(ad.title)+'</h4><span class="admin-count">'+(ad.is_active?'Active':'Inactive')+'</span></div><div class="admin-form-grid"><label>Titre<input data-ad-title="'+esc(ad.id)+'" maxlength="120" value="'+esc(ad.title)+'"></label><label>Bouton<input data-ad-button="'+esc(ad.id)+'" maxlength="40" value="'+esc(ad.button_label||'')+'"></label><label>Image URL<input data-ad-image="'+esc(ad.id)+'" type="url" value="'+esc(ad.image_url||'')+'"></label><label>Lien URL<input data-ad-link="'+esc(ad.id)+'" type="url" value="'+esc(ad.link_url||'')+'"></label><label>Ordre<input data-ad-sort="'+esc(ad.id)+'" type="number" value="'+Number(ad.sort_order||0)+'"></label></div><label>Texte<textarea data-ad-body="'+esc(ad.id)+'" rows="2">'+esc(ad.body||'')+'</textarea></label><label class="admin-toggle"><input data-ad-active="'+esc(ad.id)+'" type="checkbox" '+(ad.is_active?'checked':'')+'> Publicité active</label><div class="admin-form-grid"><label>Début<input data-ad-start="'+esc(ad.id)+'" type="datetime-local" value="'+toLocalInput(ad.starts_at)+'"></label><label>Fin<input data-ad-end="'+esc(ad.id)+'" type="datetime-local" value="'+toLocalInput(ad.ends_at)+'"></label></div><button class="admin-edit" type="button" data-ad-save="'+esc(ad.id)+'">Enregistrer</button> <button class="admin-danger" type="button" data-ad-delete="'+esc(ad.id)+'">Supprimer</button></section>';
+ });
+ host.innerHTML=html;
+}
+function renderBrandAdmin(){
+ const host=$("#admin-workspace");if(!host)return;
+ let html='<div class="admin-section-head"><div><h4>Gestion des marques</h4><p>Gérez les noms, logos et liens des marques affichées sur la boutique.</p></div><span class="admin-count">'+adminBrands.length+' marque(s)</span></div>';
+ html+='<section class="admin-card"><h4>Ajouter une marque</h4><div class="admin-form-grid"><label>Nom<input id="brand-new-name" maxlength="120"></label><label>Logo URL<input id="brand-new-logo" type="url" placeholder="https://..."></label><label>Site web<input id="brand-new-website" type="url" placeholder="https://..."></label><label>Ordre<input id="brand-new-sort" type="number" value="0"></label></div><label class="admin-toggle"><input id="brand-new-active" type="checkbox" checked> Marque active</label><button class="btn btn-dark" type="button" data-brand-create>Ajouter la marque</button></section>';
+ adminBrands.forEach(brand=>{
+  html+='<section class="admin-card"><div class="admin-form-grid"><label>Nom<input data-brand-name="'+esc(brand.id)+'" maxlength="120" value="'+esc(brand.name)+'"></label><label>Logo URL<input data-brand-logo="'+esc(brand.id)+'" type="url" value="'+esc(brand.logo_url||'')+'"></label><label>Site web<input data-brand-website="'+esc(brand.id)+'" type="url" value="'+esc(brand.website_url||'')+'"></label><label>Ordre<input data-brand-sort="'+esc(brand.id)+'" type="number" value="'+Number(brand.sort_order||0)+'"></label></div><label class="admin-toggle"><input data-brand-active="'+esc(brand.id)+'" type="checkbox" '+(brand.is_active?'checked':'')+'> Marque active</label><button class="admin-edit" type="button" data-brand-save="'+esc(brand.id)+'">Enregistrer</button> <button class="admin-danger" type="button" data-brand-delete="'+esc(brand.id)+'">Supprimer</button></section>';
+ });
+ host.innerHTML=html;
+}
+function validOptionalHttpUrl(value){return !value||/^https?:\\/\\//i.test(value)}
+async function handleMarketingAdminClick(e){
+ let el=e.target.closest('[data-ad-create]');
+ if(el){
+  const title=$('#ad-new-title').value.trim(),image=$('#ad-new-image').value.trim(),link=$('#ad-new-link').value.trim(),start=$('#ad-new-start').value,end=$('#ad-new-end').value;
+  if(title.length<2||!validOptionalHttpUrl(image)||!validOptionalHttpUrl(link)||(end&&(!start||new Date(end)<=new Date(start)))){toast('Vérifiez le titre, les URL et les dates de la publicité.');return true}
+  const {error}=await db.from('advertisements').insert({title,body:$('#ad-new-body').value.trim()||null,image_url:image||null,link_url:link||null,button_label:$('#ad-new-button').value.trim()||'Découvrir',sort_order:Number($('#ad-new-sort').value||0),is_active:$('#ad-new-active').checked,starts_at:start?new Date(start).toISOString():null,ends_at:end?new Date(end).toISOString():null});
+  if(error)toast('Création impossible : '+error.message);else{toast('Publicité ajoutée.');await loadAdminData()}
+  return true;
+ }
+ el=e.target.closest('[data-ad-save]');
+ if(el){
+  const id=el.dataset.adSave,title=$('[data-ad-title="'+id+'"]').value.trim(),image=$('[data-ad-image="'+id+'"]').value.trim(),link=$('[data-ad-link="'+id+'"]').value.trim(),start=$('[data-ad-start="'+id+'"]').value,end=$('[data-ad-end="'+id+'"]').value;
+  if(title.length<2||!validOptionalHttpUrl(image)||!validOptionalHttpUrl(link)||(end&&(!start||new Date(end)<=new Date(start)))){toast('Vérifiez le titre, les URL et les dates de la publicité.');return true}
+  const {error}=await db.from('advertisements').update({title,body:$('[data-ad-body="'+id+'"]').value.trim()||null,image_url:image||null,link_url:link||null,button_label:$('[data-ad-button="'+id+'"]').value.trim()||'Découvrir',sort_order:Number($('[data-ad-sort="'+id+'"]').value||0),is_active:$('[data-ad-active="'+id+'"]').checked,starts_at:start?new Date(start).toISOString():null,ends_at:end?new Date(end).toISOString():null,updated_at:new Date().toISOString()}).eq('id',id);
+  if(error)toast('Modification impossible : '+error.message);else{toast('Publicité mise à jour.');await loadAdminData()}
+  return true;
+ }
+ el=e.target.closest('[data-ad-delete]');
+ if(el){if(!confirm('Supprimer cette publicité ?'))return true;const {error}=await db.from('advertisements').delete().eq('id',el.dataset.adDelete);if(error)toast('Suppression impossible : '+error.message);else{toast('Publicité supprimée.');await loadAdminData()}return true}
+ el=e.target.closest('[data-brand-create]');
+ if(el){
+  const name=$('#brand-new-name').value.trim(),logo=$('#brand-new-logo').value.trim(),website=$('#brand-new-website').value.trim();
+  if(name.length<2||!validOptionalHttpUrl(logo)||!validOptionalHttpUrl(website)){toast('Vérifiez le nom et les URL de la marque.');return true}
+  const {error}=await db.from('brands').insert({name,logo_url:logo||null,website_url:website||null,sort_order:Number($('#brand-new-sort').value||0),is_active:$('#brand-new-active').checked});
+  if(error)toast('Création impossible : '+error.message);else{toast('Marque ajoutée.');await loadAdminData()}
+  return true;
+ }
+ el=e.target.closest('[data-brand-save]');
+ if(el){
+  const id=el.dataset.brandSave,name=$('[data-brand-name="'+id+'"]').value.trim(),logo=$('[data-brand-logo="'+id+'"]').value.trim(),website=$('[data-brand-website="'+id+'"]').value.trim();
+  if(name.length<2||!validOptionalHttpUrl(logo)||!validOptionalHttpUrl(website)){toast('Vérifiez le nom et les URL de la marque.');return true}
+  const {error}=await db.from('brands').update({name,logo_url:logo||null,website_url:website||null,sort_order:Number($('[data-brand-sort="'+id+'"]').value||0),is_active:$('[data-brand-active="'+id+'"]').checked,updated_at:new Date().toISOString()}).eq('id',id);
+  if(error)toast('Modification impossible : '+error.message);else{toast('Marque mise à jour.');await loadAdminData()}
+  return true;
+ }
+ el=e.target.closest('[data-brand-delete]');
+ if(el){if(!confirm('Supprimer cette marque ?'))return true;const {error}=await db.from('brands').delete().eq('id',el.dataset.brandDelete);if(error)toast('Suppression impossible : '+error.message);else{toast('Marque supprimée.');await loadAdminData()}return true}
+ return false;
 }
 function toLocalInput(v){if(!v)return '';const d=new Date(v);return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16)}
 function monthlyRevenueSeries(){const now=new Date(),rows=[];for(let i=5;i>=0;i--){const d=new Date(now.getFullYear(),now.getMonth()-i,1),next=new Date(d.getFullYear(),d.getMonth()+1,1);const value=adminOrders.filter(o=>isRevenueOrder(o)&&orderDate(o)>=d&&orderDate(o)<next).reduce((s,o)=>s+Number(o.total||0),0);rows.push({label:d.toLocaleDateString('fr-MA',{month:'short'}),value})}const max=Math.max(1,...rows.map(x=>x.value));return rows.map(x=>({...x,height:Math.max(4,Math.round(x.value/max*100))}))}
@@ -592,6 +660,7 @@ document.addEventListener("click",async e=>{
  if(e.target.closest("#place-order")){await submitOrder();return}
  const favorite=e.target.closest("[data-favorite]");if(favorite){toggleFavorite(favorite.dataset.favorite);return}
   if(db&&isAdmin&&await handleCategoryAdminClick(e))return;
+  if(db&&isAdmin&&await handleMarketingAdminClick(e))return;
  const printBtn=e.target.closest('[data-print-order]');
  if(printBtn){const order=adminOrders.find(o=>String(o.id)===printBtn.dataset.printOrder);if(order)printOrder(order);return}
  const emailBtn=e.target.closest('[data-email-order]');
