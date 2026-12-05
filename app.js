@@ -255,11 +255,11 @@ function buildCustomerDirectoryFromOrders(orders,profiles=[]){
   }
   remember(key,current);
  });
- (profiles||[]).forEach(profile=>{
+ (profiles||[]).forEach((profile,profileIndex)=>{
   if(String(profile.role||'').toLowerCase()==='admin')return;
   const phone=String(profile.phone||'').replace(/\D/g,'');
   const email=String(profile.email||'').trim().toLowerCase();
-  const key=(phone&&aliases.get('phone:'+phone))||(email&&aliases.get('email:'+email))||(phone?'phone:'+phone:email?'email:'+email:'profile:'+(profile.id||Math.random()));
+  const key=(phone&&aliases.get('phone:'+phone))||(email&&aliases.get('email:'+email))||(phone?'phone:'+phone:email?'email:'+email:'profile:'+(profile.id||profileIndex));
   const current=directory.get(key)||{full_name:'Client',phone:'',email:'',city:'',order_count:0,total_spent:0,last_order_at:null};
   current.full_name=profile.full_name||profile.name||current.full_name;
   current.phone=profile.phone||current.phone;
