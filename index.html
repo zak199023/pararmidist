@@ -14,7 +14,7 @@
   <div class="announcement">🎁 Livraison gratuite à Casablanca <span>|</span> Profitez de nos offres exceptionnelles ! <span>♥</span></div>
   <header class="site-header">
     <a class="brand brand-text" href="#" aria-label="Rmi-Dist accueil"><span class="brand-lotus" aria-hidden="true">✿</span><span class="brand-wordmark">Rmi-Dist<small>Beauté · Santé · Bien-être</small></span></a>
-    <div class="header-search"><label class="sr-only" for="search">Rechercher un produit</label><input id="search" type="search" placeholder="Rechercher un produit..."><button type="button" aria-label="Rechercher" onclick="document.querySelector('#boutique').scrollIntoView({behavior:'smooth'})">⌕</button></div>
+    <div class="header-search"><label class="sr-only" for="search">Rechercher un produit</label><input id="search" type="search" placeholder="Rechercher un produit..."><button type="button" id="search-submit" aria-label="Rechercher" onclick="document.querySelector('#boutique').scrollIntoView({behavior:'smooth'})">⌕</button></div>
     <div class="header-actions"><div class="language-switch" aria-label="Choisir la langue"><button type="button" id="lang-fr" aria-pressed="true">FR</button><button type="button" id="lang-ar" aria-pressed="false">عربي</button></div><button class="icon-btn account-btn" id="account-open" title="Compte client" aria-label="Ouvrir mon compte"><svg class="header-icon account-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="3.4"/><path d="M5.2 20c.6-3.5 3.1-5.4 6.8-5.4s6.2 1.9 6.8 5.4"/></svg><small>Compte</small></button><button class="icon-btn account-btn" id="admin-open" title="Administration" aria-label="Administration" style="display:none"><span>⚙</span><small>Admin</small></button><button class="cart-button" id="cart-open" aria-label="Ouvrir mon panier"><svg class="header-icon cart-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 8h14l-1 12H6L5 8Z"/><path d="M9 9V6a3 3 0 0 1 6 0v3"/></svg><span class="cart-label">Panier</span><b id="cart-count">0</b></button><button class="menu-btn" id="menu-toggle">☰</button></div>
   </header>
   <nav class="main-nav" id="main-nav">
@@ -30,6 +30,11 @@
     </section>
     <section class="section advertisement-section" id="advertisement-section" hidden aria-label="Nos offres et publicités">
       <div class="advertisement-grid" id="advertisement-grid"></div>
+    </section>
+    <section class="section search-popular-section" id="search-popular-section">
+      <div class="ornament-heading"><span></span><h2>Les plus recherchés</h2><span></span></div>
+      <p class="favorites-intro">Les produits qui suscitent le plus d'intérêt ces 30 derniers jours.</p>
+      <div class="product-grid" id="most-searched-products"><div class="empty">Les tendances apparaîtront après les premières recherches.</div></div>
     </section>
     <section class="section categories-section" id="categories">
       <div class="ornament-heading"><span></span><h2>Nos Catégories</h2><span></span></div>
