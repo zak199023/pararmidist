@@ -15,6 +15,8 @@ Aucun déploiement Netlify n'a été effectué par cette préparation. La connex
 ## Fonctionnalités V8 préparées
 
 - Catalogue et filtres connectés aux catégories et sous-catégories Supabase.
+- Chargement paginé du catalogue public et de l'administration : les produits ne sont plus limités aux 1 000 premières lignes. Les commandes sont également chargées par pages pour alimenter l'historique et le fichier clients.
+- Fichier clients calculé à partir des commandes, avec regroupement par téléphone puis e-mail ; il ne dépend plus d'une table `customers` non confirmée dans l'ancien schéma. Les comptes Auth restent gérés séparément.
 - Administration hiérarchique des catégories principales et sous-catégories.
 - Suppression des catégories principales bloquée ; désactivation disponible pour les masquer sans perdre les données.
 - Prix de vente facultatif uniquement lors de la modification d'un produit existant : champ vide = conservation du prix actuel. Un prix reste obligatoire à la création.
