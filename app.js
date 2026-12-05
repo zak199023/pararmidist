@@ -354,8 +354,9 @@ function downloadProductCSVTemplate(){
  const firstSubcategory=firstCategory?adminSubcategories.filter(x=>x.is_active!==false&&String(x.category_id)===String(firstCategory.id)).slice().sort(sortByDisplayOrder)[0]:null;
  const headers=['sku','name','brand','category','subcategory','description','price','promo_price','image_url','published'];
  const sampleRow=['PRD-1001','Crème hydratante','Nivea',firstCategory?.name||'Choisir une catégorie existante',firstSubcategory?.name||'','Crème visage',85,75,'','true'];
- const content=headers.map(csvCell).join(';')+'\\r\\n'+sampleRow.map(csvCell).join(';')+'\\r\\n';
- const blob=new Blob(['\\uFEFF',content],{type:'text/csv;charset=utf-8;'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='modele-produits-pararmidist.csv';a.click();URL.revokeObjectURL(url);
+ const newline=String.fromCharCode(13,10);
+ const content=headers.map(csvCell).join(';')+newline+sampleRow.map(csvCell).join(';')+newline;
+ const blob=new Blob([String.fromCharCode(0xFEFF),content],{type:'text/csv;charset=utf-8;'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='modele-produits-pararmidist.csv';a.click();URL.revokeObjectURL(url);
 }
 function csvRowToProduct(r){
  const name=r.name||'',categoryInput=(r.category||'').split('|')[0].trim(),priceRaw=r.price??'';const price=Number(priceRaw);
