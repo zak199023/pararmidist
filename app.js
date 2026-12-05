@@ -253,7 +253,7 @@ function buildCustomerDirectoryFromOrders(orders){
 async function loadAdminData(){
  if(!db||!isAdmin)return;
  const [ordersRes,productsResult,promoRes,categoriesRes,subcategoriesRes]=await Promise.all([
-  db.from("orders").select("*").order("created_at",{ascending:false}).limit(2000),
+  fetchAllRows(()=>db.from("orders").select("*").order("created_at",{ascending:false}).order("id",{ascending:true})).then(data=>({data,error:null})).catch(error=>({data:null,error})),
   fetchAllRows(()=>db.from("products").select("*").order("created_at",{ascending:false}).order("id",{ascending:true})).then(data=>({data,error:null})).catch(error=>({data:null,error})),
   db.from("promotion_settings").select("*").eq("id",1).maybeSingle(),
   db.from("categories").select("*"),
