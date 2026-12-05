@@ -45,7 +45,7 @@ La migration :
 - initialise un ordre déterministe pour les lignes historiques ;
 - ajoute des index d'affichage ;
 - bloque la suppression des catégories principales ;
-- synchronise products.category quand une catégorie principale est renommée.
+- ne réécrit aucune ligne produits lors d'un renommage : la boutique affiche les libellés depuis les relations category_id et subcategory_id.
 
 Elle ne supprime aucune table, ligne, commande, photo ou relation de produit. Elle ne touche pas aux données Storage, Auth, promotions ou commandes.
 
