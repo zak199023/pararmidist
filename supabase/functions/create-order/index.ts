@@ -11,16 +11,14 @@ const normalizeCity = (value: string) =>
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
-  if (req.method !== "POST") {
-    return Response.json({ error: "Method not allowed" }, { status: 405, headers: cors });
-  }
+  if (req.method !== "POST") return Response.json({ error: "Method not allowed" }, { status: 405, headers: cors });
 
   try {
     const url = Deno.env.get("SUPABASE_URL");
     const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
     if (!url || !serviceKey) throw new Error("Configuration serveur Supabase manquante.");
-
     const admin = createClient(url, serviceKey);
+
     const authHeader = req.headers.get("Authorization") ?? "";
     let customerUserId: string | null = null;
     if (authHeader.startsWith("Bearer ")) {
@@ -71,9 +69,7 @@ Deno.serve(async (req) => {
 
     const ids = [...quantities.keys()];
     const { data: products, error: productsError } = await admin
-      .from("products")
-      .select("id,name,sku,price,published,stock")
-      .in("id", ids);
+      .from("products").select("id,name,sku,price,published,stock").in("id", ids);
     if (productsError) throw productsError;
     if (!products || products.length !== ids.length) {
       return Response.json({ error: "Un produit du panier est introuvable." }, { status: 400, headers: cors });
@@ -94,7 +90,6 @@ Deno.serve(async (req) => {
       if (Number(product.stock ?? 0) < quantity) {
         return Response.json({ error: `Stock insuffisant pour : ${product.name}` }, { status: 409, headers: cors });
       }
-
       const catalogUnitPrice = round2(Number(product.price));
       if (!Number.isFinite(catalogUnitPrice) || catalogUnitPrice <= 0) {
         return Response.json({ error: `Prix invalide pour : ${product.name}` }, { status: 400, headers: cors });
@@ -104,7 +99,6 @@ Deno.serve(async (req) => {
       const unitDiscount = round2(referenceUnitPrice - unitPrice);
       const lineDiscount = round2(unitDiscount * quantity);
       const lineTotal = round2(unitPrice * quantity);
-
       subtotalBeforeDiscount += round2(referenceUnitPrice * quantity);
       discountAmount += lineDiscount;
       merchandiseTotal += lineTotal;
@@ -127,14 +121,11 @@ Deno.serve(async (req) => {
     discountAmount = round2(discountAmount);
     merchandiseTotal = round2(merchandiseTotal);
 
-    // Utilise les tarifs actifs enregistrés dans Supabase ; hors des 13 villes, 50 DH.
+    // Tarifs actifs de Supabase ; villes non listées : 50 DH.
     const { data: rates, error: ratesError } = await admin
-      .from("shipping_rates")
-      .select("city,shipping_fee")
-      .eq("is_active", true);
+      .from("shipping_rates").select("city,shipping_fee").eq("is_active", true);
     if (ratesError) throw ratesError;
-    const normalizedCity = normalizeCity(city);
-    const cityRate = (rates ?? []).find((rate) => normalizeCity(rate.city) === normalizedCity);
+    const cityRate = (rates ?? []).find((rate) => normalizeCity(rate.city) === normalizeCity(city));
     const shippingFee = cityRate ? round2(Number(cityRate.shipping_fee)) : 50;
     const total = round2(merchandiseTotal + shippingFee);
 
@@ -151,6 +142,7 @@ Deno.serve(async (req) => {
       terms_accepted: true,
       terms_accepted_at: new Date().toISOString(),
       items,
+      // Respecte les contraintes existantes : avant remise = sous-total + remise.
       subtotal: merchandiseTotal,
       subtotal_before_discount: subtotalBeforeDiscount,
       discount_amount: discountAmount,
@@ -163,11 +155,27 @@ Deno.serve(async (req) => {
     };
 
     const { data: savedOrder, error: insertError } = await admin
-      .from("orders")
-      .insert(order)
-      .select("*")
-      .single();
+      .from("orders").insert(order).select("*").single();
     if (insertError) throw insertError;
+
+    // Réserve le stock avec les mouvements déjà utilisés par le mécanisme de restitution
+    // automatique lors de l'annulation d'une commande.
+    const movements = [...quantities.entries()].map(([productId, quantity]) => ({
+      product_id: productId,
+      order_id: savedOrder.id,
+      movement_type: "sale",
+      quantity_change: -quantity,
+      reason: `Vente — commande ${orderNumber}`,
+      reference_key: `sale:${savedOrder.id}:${productId}`,
+      created_by: customerUserId,
+    }));
+    const { error: stockError } = await admin.from("stock_movements").insert(movements);
+    if (stockError) {
+      // L'insertion groupée est transactionnelle. On marque la commande annulée
+      // si le stock n'a pas pu être réservé ; aucun mouvement partiel n'est conservé.
+      await admin.from("orders").update({ status: "cancelled" }).eq("id", savedOrder.id);
+      return Response.json({ error: "Stock insuffisant ou indisponible. La commande n'a pas été validée." }, { status: 409, headers: cors });
+    }
 
     return Response.json({ order: savedOrder }, { status: 200, headers: cors });
   } catch (error) {
