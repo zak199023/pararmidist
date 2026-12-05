@@ -1,39 +1,55 @@
 # Rmi-Dist — préparation d’intégration V8
 
 ## Périmètre
-La version de référence est l’archive `Rmi-Dist-Fond-Rose-Dore-Plus-Visible.zip`.
-Cette préparation est effectuée sur la branche `rmi-dist-v8-integration`. La branche `main` et le site en production ne sont pas modifiés.
 
-## Vérifications de la base Supabase
-État vérifié après deux ajustements additifs :
-- produits : 1 344 (inchangé)
-- catégories : 8 (inchangé)
-- sous-catégories : 61 (inchangé)
-- marques : 50 (inchangé)
-- commandes : 3 (inchangé)
-- clients : 2 (inchangé)
-- profils : 1 (inchangé)
+Les corrections sont préparées sur les branches de travail V8. La branche `main`, la base Supabase distante et le site de production ne sont pas modifiés par cette documentation.
 
-Aucune ligne produit, commande, client ou catégorie n’a été supprimée.
-Aucun lien produit/catégorie ou produit/sous-catégorie invalide n’a été détecté.
+## Vérifications de la base historique
 
-Ajustements de compatibilité déjà appliqués :
-- `products.subcategory_id` accepte désormais `NULL`, pour permettre les produits sans sous-catégorie.
-- `orders.discount_rate` existe avec une valeur par défaut de 0, pour assurer la compatibilité avec le traitement actuel des commandes.
+Les vérifications documentées sur l'ancienne base ont indiqué :
+- produits : 1 344 ;
+- catégories : 8 ;
+- sous-catégories : 61 ;
+- marques : 50 ;
+- commandes : 3 à la date du contrôle ;
+- clients : 2 ;
+- profils : 1.
 
-La promotion générale reste désactivée (`active = false`). Le taux configuré de 5 % n’a pas été activé.
+Ces nombres sont un relevé historique, pas une preuve de l'état actuel du nouveau projet. Avant toute migration ou import, refaire un inventaire sur la base source et la base cible, puis conserver une sauvegarde vérifiée.
 
-## Éléments de l’archive à ne pas déployer tels quels
-- Ne pas exécuter `supabase/migrations/20261202_set_15_percent_discount.sql` : cette migration active une remise générale de 15 %, contrairement à la consigne de conserver les promotions désactivées.
-- Ne pas remplacer la fonction Edge `create-order` par la version de l’archive sans adaptation et tests : son traitement de remise et ses champs de commande diffèrent de la fonction actuellement déployée.
-- La migration de catégories `20261125_v8_product_categories.sql` doit être comparée au schéma en production avant toute utilisation : elle propose un modèle `categories.parent_id` qui ne correspond pas au modèle actuel `categories` + `subcategories`.
-- Le frontend de l’archive utilise `search_history`, table absente du schéma actuel. Cette fonctionnalité doit être rendue facultative ou accompagnée d’une migration contrôlée avant activation.
+Ajustements de compatibilité documentés :
+- `products.subcategory_id` accepte les valeurs NULL ;
+- `orders.discount_rate` existe avec une valeur par défaut de 0.
 
-## État GitHub
-- Dépôt : `zak199023/pararmidist`
-- Branche de préparation : `rmi-dist-v8-integration`
-- La branche `main` n’a pas été modifiée.
-- Aucun déploiement Cloudflare n’a été lancé.
+La promotion générale doit rester inactive tant que sa configuration n'a pas été validée explicitement.
 
-## Prochaine étape technique
-Transférer les fichiers frontend et ressources statiques de l’archive vers cette branche, puis effectuer une vérification des références d’assets, du chargement du catalogue, des filtres et du parcours de commande. Les fonctions Supabase et migrations sensibles doivent rester séparées jusqu’à validation.
+## Éléments à contrôler avant publication
+
+- Ne pas exécuter une migration qui active une remise générale non demandée.
+- Ne pas remplacer la fonction Edge `create-order` sans comparer ses champs et son calcul des prix à la base cible.
+- Le modèle de catégories utilisé est composé de deux tables : `categories` et `subcategories`, reliées par `subcategories.category_id`. Ne pas appliquer une migration qui suppose `categories.parent_id`.
+- Vérifier que toute fonctionnalité facultative dépendant d'une table absente est désactivée ou accompagnée d'une migration contrôlée.
+- La configuration du frontend pointe encore vers l'ancien projet Supabase `hzosrdvaajjfenbzjxhg`. Le projet cible communiqué est `mtvejafjdxitkcwfswux`.
+
+## Hébergement Netlify
+
+Le dépôt contient une configuration Netlify pour publier le frontend statique depuis la racine (`index.html`, `app.js`, `styles.css`, `assets/`). Les fonctions Edge Supabase restent sous `supabase/functions/` et doivent être déployées séparément sur Supabase.
+
+Aucun déploiement Netlify n'a été lancé. Vérifier dans le compte Netlify le dépôt connecté, la branche de production, le répertoire publié, le domaine et les variables de configuration avant toute publication. Ne pas considérer une simple validation GitHub comme un déploiement réussi.
+
+## Sécurité et préservation des données
+
+- Ne jamais exposer une clé Supabase `service_role` dans le navigateur.
+- Ne pas supprimer l'ancien projet Supabase.
+- Ne pas importer les données clients/commandes tant que la sauvegarde, les contraintes, les identifiants Auth et les politiques RLS n'ont pas été validés.
+- Contrôler les nombres de lignes et les relations avant/après chaque migration.
+- La migration des catégories V8 PRO n'a pas été exécutée sur la base distante.
+
+## Étapes de validation
+
+1. Vérifier le schéma et les données du projet Supabase cible.
+2. Appliquer les migrations nécessaires uniquement après comparaison et sauvegarde.
+3. Configurer le frontend avec l'URL et la clé publishable du projet cible.
+4. Déployer la fonction Edge de commande et vérifier ses secrets serveur.
+5. Tester les catégories, l'administration, le CSV, les comptes clients, le panier et les commandes sur une prévisualisation.
+6. Publier sur le domaine de production seulement après validation.

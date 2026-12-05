@@ -1,8 +1,0 @@
-{
-  "name": "pararmidist",
-  "compatibility_date": "2026-12-03",
-  "assets": {
-    "directory": ".",
-    "not_found_handling": "none"
-  }
-}
