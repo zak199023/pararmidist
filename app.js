@@ -349,7 +349,14 @@ function parseCSV(text){
  return rows.map((r,index)=>{const o={_line:index+2};headers.forEach((h,i)=>o[h]=(r[i]??'').trim());return o});
 }
 function csvCell(v){const s=String(v??'');return /[;"\n\r]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s}
-function downloadProductCSVTemplate(){const content='sku;name;brand;category;description;price;promo_price;image_url;published\r\nPRD-1001;Crème hydratante;Nivea;Cosmétiques & Beauté;Crème visage;85;75;;true\r\n';const blob=new Blob(['\uFEFF',content],{type:'text/csv;charset=utf-8;'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='modele-produits-pararmidist.csv';a.click();URL.revokeObjectURL(url)}
+function downloadProductCSVTemplate(){
+ const firstCategory=adminCategories.filter(c=>c.is_active!==false).slice().sort(sortByDisplayOrder)[0];
+ const firstSubcategory=firstCategory?adminSubcategories.filter(x=>x.is_active!==false&&String(x.category_id)===String(firstCategory.id)).slice().sort(sortByDisplayOrder)[0]:null;
+ const headers=['sku','name','brand','category','subcategory','description','price','promo_price','image_url','published'];
+ const sampleRow=['PRD-1001','Crème hydratante','Nivea',firstCategory?.name||'Choisir une catégorie existante',firstSubcategory?.name||'','Crème visage',85,75,'','true'];
+ const content=headers.map(csvCell).join(';')+'\\r\\n'+sampleRow.map(csvCell).join(';')+'\\r\\n';
+ const blob=new Blob(['\\uFEFF',content],{type:'text/csv;charset=utf-8;'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='modele-produits-pararmidist.csv';a.click();URL.revokeObjectURL(url);
+}
 function csvRowToProduct(r){
  const name=r.name||'',categoryInput=(r.category||'').split('|')[0].trim(),priceRaw=r.price??'';const price=Number(priceRaw);
  if(!name||!categoryInput||priceRaw===''||!Number.isFinite(price)||price<0)throw new Error('Nom, catégorie et prix valide sont obligatoires.');
