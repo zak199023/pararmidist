@@ -62,7 +62,7 @@ async function loadProducts(){
   if(categoriesRes.error){console.warn('Catégories non chargées :',categoriesRes.error.message);categoryCatalog=[]}
   else categoryCatalog=(categoriesRes.data||[]).filter(x=>x.is_active!==false).sort(sortByDisplayOrder);
   if(productsRes.error){console.error(productsRes.error);toast('Impossible de charger le catalogue.');products=[]}
-  else products=(productsRes.data||[]).filter(p=>!categoryCatalog.length||categoryCatalog.some(c=>String(c.id)===String(p.category_id)));
+  else products=(productsRes.data||[]).filter(p=>categoryCatalog.some(c=>String(c.id)===String(p.category_id)||String(p.category||"").split("|").map(x=>x.trim()).includes(c.name)));
   if(subcategoriesRes.error){console.warn('Sous-catégories non chargées :',subcategoriesRes.error.message);subcategoryCatalog=[]}
   else subcategoryCatalog=(subcategoriesRes.data||[]).filter(x=>x.is_active!==false&&categoryCatalog.some(c=>String(c.id)===String(x.category_id))).sort(sortByDisplayOrder);
   if(shippingRes.error){console.warn('Tarifs de livraison non chargés :',shippingRes.error.message);shippingRates=[]}else shippingRates=shippingRes.data||[];
