@@ -3,7 +3,7 @@
 ## Base Supabase cible
 Projet cible : `integration-rmidist-premium` (`mtvejafjdxitkcwfswux`).
 
-Le schéma initial a été appliqué avec succès, puis quatre migrations complémentaires :
+Le schéma initial a été appliqué avec succès, puis six migrations complémentaires :
 - `rmi_dist_core_bootstrap_20261205`
 - `profiles_customer_metadata_20261205`
 - `core_fk_indexes_20261205`
@@ -11,9 +11,10 @@ Le schéma initial a été appliqué avec succès, puis quatre migrations compl�
 - `product_business_rules_20261205`
 
 Vérifications effectuées après application :
-- 14 tables publiques métier présentes et RLS activé sur chacune.
+- 16 tables publiques métier présentes et RLS activé sur chacune.
 - Le rôle `anon` ne peut pas appeler les fonctions privées d'administration.
 - Le rôle `authenticated` peut utiliser le helper privé via le wrapper prévu.
+- Les visiteurs peuvent enregistrer des événements de recherche limités aux identifiants de produits publiés, mais ne peuvent pas lire les événements bruts ; seule la popularité agrégée est exposée.
 - Aucun trigger de décrémentation/restauration du stock n'existe.
 - Les triggers présents servent à bloquer certaines suppressions et à synchroniser l'annuaire client.
 - Les avis de sécurité Supabase sont vides. Les avis de performance restants concernent des index non encore utilisés sur une base nouvellement créée.
