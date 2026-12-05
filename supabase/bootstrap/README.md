@@ -53,7 +53,7 @@ Le champ historique `products.stock` et les tables d'historique sont conservés 
 - Le montant total et les remises sont recalculés côté serveur.
 
 ## État réel au 5 décembre 2026
-Le bootstrap a été appliqué au projet cible `mtvejafjdxitkcwfswux`, puis les migrations de profil client et d'index de clés étrangères ont été appliquées et vérifiées.
+Le bootstrap a été appliqué au projet cible `mtvejafjdxitkcwfswux`, puis les migrations de profil client, d'index SKU, d'index de clés étrangères et de règles de prix fournisseur ont été appliquées et vérifiées.
 
 Données copiées depuis l'ancienne base, sans modification de la source :
 - 8 catégories et 61 sous-catégories
@@ -67,4 +67,4 @@ Les commandes importées ont `user_id = NULL` car les identités Auth ne sont pa
 
 Le champ historique `products.stock` a été conservé tel quel pour ne pas détruire les données, mais aucune fonction/trigger de vente ne le lit ou ne le modifie. Les 5 mouvements historiques sont conservés comme audit ; aucune nouvelle écriture de mouvement n'est liée au checkout.
 
-La base source reste intacte. La fonction Edge n'est pas déployée, le frontend n'a pas encore été basculé vers le nouveau projet et Netlify n'a pas été déployé.
+La base source reste intacte. La fonction Edge `create-order` est maintenant déployée (JWT gateway désactivé car la fonction valide elle-même les sessions facultatives et accepte les commandes invitées). Le frontend de la branche pointe désormais vers le nouveau projet Supabase. Netlify n'a pas encore été créé/déployé.
