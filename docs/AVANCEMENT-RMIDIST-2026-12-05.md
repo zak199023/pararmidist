@@ -3,7 +3,7 @@
 ## Base Supabase cible
 Projet cible : `integration-rmidist-premium` (`mtvejafjdxitkcwfswux`).
 
-Le schéma initial a été appliqué avec succès, puis six migrations complémentaires :
+Le schéma initial a été appliqué avec succès, puis sept migrations complémentaires :
 - `rmi_dist_core_bootstrap_20261205`
 - `profiles_customer_metadata_20261205`
 - `core_fk_indexes_20261205`
@@ -65,7 +65,7 @@ Il ne faut donc pas inventer un ancien prix pour afficher artificiellement une r
 ## Boutique — améliorations de l'interface
 - Une section « Mes favoris » a été ajoutée, avec cœur sur chaque fiche produit et sauvegarde locale dans le navigateur.
 - Une section « Meilleures ventes & promotions » affiche les produits marqués en vedette et les produits avec prix promotionnel.
-- Les publicités actives sont chargées depuis Supabase et affichées dans une grille responsive à plusieurs tailles ; les 6 annonces existantes ont une image.
+- Les publicités actives sont chargées depuis Supabase et affichées dans une grille responsive à plusieurs tailles. Huit emplacements sont maintenant présents dans l'administration : 6 annonces actives avec image et 2 emplacements réservés inactifs à compléter.
 - Les 50 marques sont affichées ; 3 disposent actuellement d'un logo et les autres apparaissent sous forme de nom.
 - L'administration comporte maintenant des onglets pour créer, modifier, activer/désactiver et supprimer les publicités et les marques.
 - La section « Les plus recherchés » enregistre uniquement les identifiants des produits affichés après une recherche (pas le texte saisi ni l'identité du visiteur). Une fonction renvoie uniquement les statistiques agrégées de popularité. Les événements bruts ne sont pas lisibles par les visiteurs.
