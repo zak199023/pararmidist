@@ -17,6 +17,11 @@ Vérifications effectuées après application :
 - Aucun trigger de décrémentation/restauration du stock n'existe.
 - Les triggers présents servent à bloquer certaines suppressions et à synchroniser l'annuaire client.
 - Les avis de sécurité Supabase sont vides. Les avis de performance restants concernent des index non encore utilisés sur une base nouvellement créée.
+- Le test transactionnel de la règle automatique a confirmé qu'un prix de référence de 100 MAD devient 62 MAD, puis le test a été annulé (aucune donnée de test conservée).
+- Le test transactionnel de commande a confirmé que les mouvements de stock restent à 5 avant/après ; la commande de test a été annulée.
+- Le test de l'API publique confirme que les visiteurs anonymes voient les 1 301 produits publiés, tandis que les commandes ne sont pas accessibles en lecture anonyme.
+- La contrainte SKU exacte a été testée avec un UPSERT transactionnel, puis annulée.
+- 1 329 images produit utilisent des URL HTTP(S) externes et 15 produits n'ont pas d'image ; aucune URL image ne dépend de l'ancien projet Supabase.
 
 ## Données transférées depuis la base source
 La copie a été réalisée par lots, en conservant les identifiants des données métier et sans modifier l'ancienne base.
@@ -63,4 +68,4 @@ Il ne faut donc pas inventer un ancien prix pour afficher artificiellement une r
 4. Vérifier les données d'origine du prix barré pour les produits non encore en mode automatique.
 5. Créer et déployer le site Netlify.
 
-Le fichier `app.js` de la branche pointe désormais vers l'URL et la clé publishable de la base cible. La fonction Edge `create-order` est active avec `verify_jwt=false` pour permettre les commandes invitées ; elle valide elle-même un éventuel jeton client. Aucun déploiement Netlify n'a été effectué. L'ancienne base n'a pas été supprimée ni modifiée.
+Le fichier `app.js` de la branche pointe désormais vers l'URL et la clé publishable de la base cible. La fonction Edge `create-order` est active avec `verify_jwt=false` pour permettre les commandes invitées ; elle valide elle-même un éventuel jeton client. Aucun test de commande depuis un navigateur n'a encore été réalisé ; l'environnement d'exécution de ce chat ne peut pas joindre directement l'endpoint HTTP. Aucun déploiement Netlify n'a été effectué. L'ancienne base n'a pas été supprimée ni modifiée.
