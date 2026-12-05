@@ -550,9 +550,7 @@ function renderAdminTab(){
  } else if(adminTab==='categories'){
    renderCategoryAdmin();
   } else if(adminTab==='promotion'){
-  const pr=adminPromo||{active:false,discount_rate:0,starts_at:null,ends_at:null};
-  host.innerHTML=`${adminPromoError?`<div class="admin-error">La table de campagne n’est pas disponible. Exécutez la migration 20261122_professional_commerce.sql dans Supabase. Détail : ${esc(adminPromoError)}</div>`:''}<div class="admin-card promotion-editor"><h4>Campagne Rmi-Dist</h4><p>La remise générale s'applique uniquement aux produits sans prix promotionnel. Un article déjà en promotion ne reçoit pas une deuxième réduction.</p><label class="admin-toggle"><input id="promo-active" type="checkbox" ${pr.active?'checked':''}> Campagne active</label><label>Taux de remise (%)<input id="promo-rate" type="number" min="0" max="90" step="0.5" value="${pr.active?Number(pr.discount_rate??0):0}"></label><div class="admin-form-grid"><label>Début de la campagne<input id="promo-start" type="datetime-local" value="${toLocalInput(pr.starts_at)}"></label><label>Fin de la campagne<input id="promo-end" type="datetime-local" value="${toLocalInput(pr.ends_at)}"></label></div><button class="btn btn-dark" id="promo-save">Enregistrer la campagne</button><p class="admin-note">Le serveur recalcule les prix et la remise au moment de la commande. Le montant envoyé par le navigateur n'est jamais considéré comme fiable.</p></div>`;
-  $("#promo-save").onclick=savePromotion;
+   host.innerHTML=`<div class="admin-card promotion-editor"><h4>Promotions produits</h4><p>La remise générale automatique est désactivée sur Rmi-Dist. Les prix enregistrés dans le catalogue restent inchangés.</p><p>Seules les promotions individuelles définies sur une fiche produit peuvent être affichées et appliquées. Pour modifier une promotion, ouvrez la fiche du produit dans l'administration.</p><p class="admin-note">Aucune remise globale n'est ajoutée au panier ou à la commande.</p></div>`;
  } else if(adminTab==='ads'){
   renderAdvertisementAdmin();
  } else if(adminTab==='brands'){
