@@ -2,7 +2,7 @@
 const CONFIG = { supabaseUrl: "https://hzosrdvaajjfenbzjxhg.supabase.co", supabaseAnonKey: "sb_publishable_AF7DhI63sGlRQXtnGZ3l-w_9EBLu1yQ", whatsapp: "212660622369" };
 const money = n => new Intl.NumberFormat("fr-MA",{style:"currency",currency:"MAD"}).format(Number(n||0));
 const $ = s => document.querySelector(s);
-let db = null, products = [], categoryCatalog = [], shippingRates = [], cart = JSON.parse(localStorage.getItem("prd-cart")||"[]"), isAdmin = false;
+let db = null, products = [], categoryCatalog = [], subcategoryCatalog = [], shippingRates = [], cart = JSON.parse(localStorage.getItem("prd-cart")||"[]"), isAdmin = false;
 let promoConfig = {active:false, discount_rate:5, starts_at:null, ends_at:null};
 let promoConfigLoaded = false;
 let adminOrders = [], adminProducts = [], adminCustomers = [], adminPromo = null, adminPromoError = null, adminTab = "overview";
@@ -33,27 +33,38 @@ async function loadPromoConfig(){
  const {data,error}=await db.from("promotion_settings").select("active,discount_rate,starts_at,ends_at").eq("id",1).maybeSingle();
  if(!error&&data){promoConfig=data;promoConfigLoaded=true}else{promoConfig={active:false,discount_rate:5,starts_at:null,ends_at:null};promoConfigLoaded=false;if(error)console.warn("Paramètres promotionnels non chargés :",error.message)}
 }
+function sortByDisplayOrder(a,b){
+ return Number(a.sort_order||0)-Number(b.sort_order||0)||String(a.name||'').localeCompare(String(b.name||''),'fr');
+}
 function populateCategoryFilter(){
- const select=$("#category-filter");
- if(!select||!categoryCatalog.length)return;
+ const select=$('#category-filter');if(!select)return;
  const current=select.value;
- const available=categoryCatalog.filter(c=>c.name!=="Promotions");
- select.innerHTML='<option value="">Toutes les catégories</option>'+available.map(c=>`<option value="${esc(c.name)}">${esc(c.name)}</option>`).join("")+'<option value="__promotions__">Promotions</option>';
- if([...select.options].some(o=>o.value===current))select.value=current;
+ let html='<option value="">Toutes les catégories</option>';
+ categoryCatalog.slice().sort(sortByDisplayOrder).forEach(category=>{
+  const children=subcategoryCatalog.filter(x=>String(x.category_id)===String(category.id)).slice().sort(sortByDisplayOrder);
+  html+='<optgroup label="'+esc(category.name)+'">';
+  html+='<option value="cat:'+esc(category.id)+'">'+esc(category.name)+' — Tous les produits</option>';
+  children.forEach(sub=>{html+='<option value="sub:'+esc(sub.id)+'">'+esc(sub.name)+'</option>'});
+  html+='</optgroup>';
+ });
+ html+='<option value="__promotions__">Promotions</option>';
+ select.innerHTML=html;
+ if(Array.from(select.options).some(o=>o.value===current))select.value=current;
 }
 async function loadProducts(){
  if(db){
-  const [productsRes,categoriesRes,shippingRes]=await Promise.all([
-   db.from("products").select("*").eq("published",true).order("created_at",{ascending:false}),
-   db.from("categories").select("id,name").order("name"),
-   db.from("shipping_rates").select("city,shipping_fee").eq("is_active",true)
+  const [productsRes,categoriesRes,subcategoriesRes,shippingRes]=await Promise.all([
+   db.from('products').select('*').eq('published',true).order('created_at',{ascending:false}),
+   db.from('categories').select('*'),
+   db.from('subcategories').select('*'),
+   db.from('shipping_rates').select('city,shipping_fee').eq('is_active',true)
   ]);
-  if(productsRes.error){console.error(productsRes.error);toast("Impossible de charger le catalogue.");products=[]}
-  else products=productsRes.data||[];
-  if(categoriesRes.error){console.warn("Catégories non chargées :",categoriesRes.error.message);categoryCatalog=[]}
-  else categoryCatalog=categoriesRes.data||[];
-  if(shippingRes.error){console.warn("Tarifs de livraison non chargés :",shippingRes.error.message);shippingRates=[]}
-  else shippingRates=shippingRes.data||[];
+  if(productsRes.error){console.error(productsRes.error);toast('Impossible de charger le catalogue.');products=[]}else products=productsRes.data||[];
+  if(categoriesRes.error){console.warn('Catégories non chargées :',categoriesRes.error.message);categoryCatalog=[]}
+  else categoryCatalog=(categoriesRes.data||[]).filter(x=>x.is_active!==false).sort(sortByDisplayOrder);
+  if(subcategoriesRes.error){console.warn('Sous-catégories non chargées :',subcategoriesRes.error.message);subcategoryCatalog=[]}
+  else subcategoryCatalog=(subcategoriesRes.data||[]).filter(x=>x.is_active!==false&&categoryCatalog.some(c=>String(c.id)===String(x.category_id))).sort(sortByDisplayOrder);
+  if(shippingRes.error){console.warn('Tarifs de livraison non chargés :',shippingRes.error.message);shippingRates=[]}else shippingRates=shippingRes.data||[];
   populateCategoryFilter();
  }else products=sample;
  renderProducts();
