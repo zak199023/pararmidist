@@ -17,9 +17,19 @@ begin
   end if;
   if not exists (
     select 1 from information_schema.columns
-    where table_schema='public' and table_name='subcategories' and column_name='category_id'
+    where table_schema='public' and table_name='categories' and column_name in ('id','name','created_at')
+    group by table_name
+    having count(*) = 3
   ) then
-    raise exception 'Migration annulee : subcategories.category_id est introuvable.';
+    raise exception 'Migration annulee : categories doit contenir id, name et created_at.';
+  end if;
+  if not exists (
+    select 1 from information_schema.columns
+    where table_schema='public' and table_name='subcategories' and column_name in ('id','name','created_at','category_id')
+    group by table_name
+    having count(*) = 4
+  ) then
+    raise exception 'Migration annulee : subcategories doit contenir id, name, created_at et category_id.';
   end if;
   if not exists (
     select 1 from information_schema.columns
@@ -88,6 +98,33 @@ drop trigger if exists categories_block_main_delete on public.categories;
 create trigger categories_block_main_delete
 before delete on public.categories
 for each row execute function public.block_main_category_deletion();
+
+-- Une sous-categorie utilisee par au moins un produit ne peut pas etre supprimee,
+-- meme via un appel direct a l'API qui contournerait le controle de l'interface.
+create or replace function public.block_used_subcategory_deletion()
+returns trigger
+language plpgsql
+security definer
+set search_path = pg_catalog
+as $
+begin
+  if exists (
+    select 1
+    from public.products p
+    where p.subcategory_id = old.id
+  ) then
+    raise exception
+      'Suppression bloquee : cette sous-categorie est encore utilisee par un ou plusieurs produits. Reaffectez-les avant de la supprimer.'
+      using errcode = 'restrict_violation';
+  end if;
+  return old;
+end;
+$;
+
+drop trigger if exists subcategories_block_used_delete on public.subcategories;
+create trigger subcategories_block_used_delete
+before delete on public.subcategories
+for each row execute function public.block_used_subcategory_deletion();
 
 -- Les renommages ne modifient pas les lignes produits : l'interface affiche les noms
 -- depuis les relations category_id / subcategory_id.
