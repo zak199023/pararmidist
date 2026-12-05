@@ -89,28 +89,8 @@ create trigger categories_block_main_delete
 before delete on public.categories
 for each row execute function public.block_main_category_deletion();
 
--- Garder l'ancien libelle products.category synchronise lorsqu'une categorie est renommee.
-create or replace function public.sync_products_after_category_rename()
-returns trigger
-language plpgsql
-security definer
-set search_path = public, pg_temp
-as $$
-begin
-  if new.name is distinct from old.name then
-    update public.products
-    set category = new.name
-    where category_id = new.id
-      and category is distinct from new.name;
-  end if;
-  return new;
-end;
-$$;
-
-drop trigger if exists categories_sync_product_legacy_name on public.categories;
-create trigger categories_sync_product_legacy_name
-after update of name on public.categories
-for each row execute function public.sync_products_after_category_rename();
+-- Les renommages ne modifient pas les lignes produits : l'interface affiche les noms
+-- depuis les relations category_id / subcategory_id.
 
 comment on column public.categories.sort_order is
   'Ordre d''affichage gere depuis l''administration Rmi-Dist.';
