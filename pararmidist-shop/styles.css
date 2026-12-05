@@ -422,3 +422,44 @@ html[dir="rtl"] .site-header,html[dir="rtl"] .main-nav,html[dir="rtl"] .header-a
   }
   .category-card, .product-card { transition: none !important; }
 }
+
+
+/* Univers visuel rose & or — animation du bandeau d'accueil */
+@keyframes rmiHeroBreath {
+  0%, 100% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+}
+@keyframes rmiBottleFloat {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(-9px) rotate(1deg); }
+}
+@keyframes rmiPetalDrift {
+  0%, 100% { transform: translate3d(0,0,0) rotate(0deg); opacity: .14; }
+  50% { transform: translate3d(-12px,-10px,0) rotate(12deg); opacity: .27; }
+}
+.hero-redesign {
+  background-size: 180% 180%;
+  animation: rmiHeroBreath 24s ease-in-out infinite;
+  border-top: 1px solid rgba(193,138,67,.45);
+  border-bottom: 1px solid rgba(193,138,67,.45);
+}
+.hero-redesign:before, .hero-redesign:after {
+  text-shadow: 0 5px 18px rgba(193,138,67,.16);
+  animation: rmiPetalDrift 13s ease-in-out infinite;
+}
+.hero-redesign:after { animation-delay: -6.5s; }
+.hero-bottle, .hero-jar {
+  border-color: rgba(193,138,67,.7);
+  animation: rmiBottleFloat 5.5s ease-in-out infinite;
+}
+.hero-bottle.bottle-cleanser { animation-delay: -1.8s; }
+.hero-jar { animation-delay: -3.2s; }
+.hero-copy h1 { text-shadow: 0 3px 0 rgba(193,138,67,.13); }
+.hero-assurances span {
+  border-color: rgba(193,138,67,.45);
+  box-shadow: 0 4px 14px rgba(101,0,31,.06);
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-redesign, .hero-redesign:before, .hero-redesign:after,
+  .hero-bottle, .hero-jar { animation: none !important; }
+}
